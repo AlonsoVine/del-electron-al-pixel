@@ -439,6 +439,22 @@ input[type=range] { width: 100%; accent-color: var(--tinta); }
 .placa-marco { height: 100%; padding: 0; overflow: hidden; background: #15131c; position: relative; }
 .escena { position: relative; flex: 1; min-height: 0; }
 .escena canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+/* Póster de carga: la caja vacía tal como sale en el primer fotograma, mientras se prepara el 3D.
+   Medidas de la torre en pantalla: se escalan con la altura (o con el ancho si la escena es estrecha,
+   porque la cámara se aleja), y en escritorio se corren a la derecha lo mismo que la imagen real (20 %) */
+.escena { container-type: size; }
+.escena canvas { opacity: 0; transition: opacity .45s ease; }
+.escena.con-3d canvas { opacity: 1; }
+.poster { position: absolute; display: none; height: auto; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.escena.con-3d .poster { opacity: 0; visibility: hidden; }
+body:has(.capitulo:target) .poster { visibility: hidden; } /* si se entra por un capítulo, la caja vacía de la portada no pinta nada */
+@container (width > 960px) and (aspect-ratio >= 1.3) { .poster { display: block; left: calc(70cqw - 16.85cqh); top: 22.33cqh; width: 54.78cqh; } }
+@container (width > 960px) and (1 <= aspect-ratio < 1.3) { .poster { display: block; left: 57.04cqw; top: calc(50cqh - 21.28cqw); width: 42.14cqw; } }
+@container (width <= 960px) and (aspect-ratio >= 1.3) { .poster { display: block; left: calc(50cqw - 16.85cqh); top: 22.33cqh; width: 54.78cqh; } }
+@container (width <= 960px) and (1 <= aspect-ratio < 1.3) { .poster { display: block; left: 37.04cqw; top: calc(50cqh - 21.28cqw); width: 42.14cqw; } }
+/* Solo en desarrollo (?comparar): póster a media opacidad sobre el primer fotograma */
+.escena.comparar .poster { opacity: .5; visibility: visible; transition: none; }
+@media (prefers-reduced-motion: reduce) { .escena canvas, .poster { transition: none; } }
 .sin-3d { color: #ece9ff; padding: 2rem; }
 .etiqueta3d {
   position: absolute; left: 0; top: 0;

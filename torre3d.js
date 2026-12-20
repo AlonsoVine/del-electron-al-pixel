@@ -843,6 +843,31 @@ async function calentar() {
   despertar(300);
   performance.mark('placa-caliente');
 }
+// Solo en desarrollo (?poster): saca el primer fotograma sobre blanco y sobre negro, deduce la transparencia
+// (así la sombra del suelo queda semitransparente) y lo envía al servidor local, que lo guarda en herramientas/capturas/
+async function guardarPoster() {
+  const c = renderer.domElement, W = c.width, H = c.height, fondo = scene.background;
+  const leer = (color) => {
+    scene.background = new THREE.Color(color); renderer.shadowMap.needsUpdate = true; composer.render();
+    const x = document.createElement('canvas'); x.width = W; x.height = H; x.getContext('2d').drawImage(c, 0, 0);
+    return x.getContext('2d').getImageData(0, 0, W, H).data;
+  };
+  const bl = leer(0xffffff), ne = leer(0x000000);
+  scene.background = fondo; composer.render();
+  const out = new ImageData(W, H), d = out.data, ref = [bl[0] - ne[0], bl[1] - ne[1], bl[2] - ne[2]];
+  for (let i = 0; i < d.length; i += 4) {
+    let a = 0;
+    for (let k = 0; k < 3; k++) a += 1 - (bl[i + k] - ne[i + k]) / Math.max(1, ref[k]);
+    a = Math.min(1, Math.max(0, a / 3));
+    for (let k = 0; k < 3; k++) d[i + k] = a > 0.004 ? Math.min(255, ne[i + k] / a) : 0;
+    d[i + 3] = Math.round(a * 255);
+  }
+  const x = document.createElement('canvas'); x.width = W; x.height = H; x.getContext('2d').putImageData(out, 0, 0);
+  const blob = await new Promise((r) => x.toBlob(r, 'image/png'));
+  const nombre = `poster-${contenedor.clientWidth}x${contenedor.clientHeight}.png`;
+  await fetch('/capturas/' + nombre, { method: 'POST', body: blob });
+  console.log('póster guardado', nombre, W, H, recorte);
+}
 // Devuelve el control al navegador un momento: la página sigue respondiendo mientras se construye la escena
 const ceder = () => new Promise((r) => (window.scheduler && scheduler.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
 async function construir(cont) {
@@ -892,17 +917,9 @@ async function construir(cont) {
   performance.mark('t-fuente');
   performance.mark('t0'); materiales(texturasBase()); performance.mark('t-texturas');
   await ceder();
-  const texPB = await texturaPlacaBase(); performance.mark('t-placa');
-  await ceder();
-
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.32 }));
   suelo.rotation.x = -Math.PI / 2; suelo.position.y = -1; suelo.receiveShadow = true; scene.add(suelo);
   const caseG = chasis(); scene.add(caseG); scene.userData.chasis = caseG; performance.mark('t-chasis');
-  await ceder();
-  montar(texPB); performance.mark('t-montar');
-  await ceder();
-  chip = silicioAmpliado(); scene.add(chip);
-  interiores(); performance.mark('t-interiores');
   await ceder();
 
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: movil ? 2 : 4, type: THREE.HalfFloatType }));
@@ -946,6 +963,30 @@ async function construir(cont) {
     raton.set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
     despertar(700);
   });
+  // Fase 1: la portada solo enseña la caja vacía. Se dibuja ya, y el resto de la torre se monta después
+  // (la textura de la placa, las piezas y los interiores no se ven hasta que se baja por el relato)
+  camPos.set(...VISTAS.inicio[0]); camTarget.set(...VISTAS.inicio[1]); camPosDest.copy(camPos); camTargetDest.copy(camTarget);
+  {
+    const k = Math.min(3, 1.75 * Math.max(1, 1.3 / camera.aspect));
+    camera.position.subVectors(camPos, camTarget).multiplyScalar(k).add(camTarget); camera.lookAt(camTarget);
+  }
+  bloom.enabled = false; if (aoPase) aoPase.enabled = false;
+  t0Render = performance.now(); composer.render(); primerDibujo = true;
+  performance.mark('primer-fotograma'); performance.measure('primer-render', { start: t0Render });
+  cont.classList.add('con-3d'); // el póster se funde con la imagen real
+  if (/[?&]poster/.test(location.search)) await guardarPoster(); // solo en desarrollo, para generar el póster
+  if (/[?&]comparar/.test(location.search)) { cont.classList.add('comparar'); await new Promise(() => {}); } // desarrollo: se queda en el primer fotograma
+  await ceder();
+
+  const texPB = await texturaPlacaBase(); performance.mark('t-placa');
+  await ceder();
+  montar(texPB); performance.mark('t-montar');
+  await ceder();
+  chip = silicioAmpliado(); scene.add(chip);
+  interiores(); performance.mark('t-interiores');
+  await ceder();
+
+
   pintarPantalla(window.cpu);
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (m.transparent) desvanecibles.add(m); }); });
   // Las piezas diminutas (tornillos, teclas, pistas, letras) no dejan una sombra que se aprecie: fuera del mapa de sombras
