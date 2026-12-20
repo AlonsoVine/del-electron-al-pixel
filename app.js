@@ -127,14 +127,18 @@ function medir() {
     const bits = document.createElement('span');
     bits.className = 'mono'; bits.textContent = c.querySelector('.num').textContent.trim();
     seguir.href = '#' + c.id;
-    seguir.append(bits, ' Sigue donde lo dejaste: ' + c.querySelector('h2').textContent);
+    bits.title = 'Capítulo ' + parseInt(bits.textContent, 2) + ', en binario';
+    seguir.append(bits, ` Sigue en el capítulo ${parseInt(bits.textContent, 2)}: ${c.querySelector('h2').textContent}`);
     seguir.hidden = false;
   }
 }
 
+// Al llegar al pie, la torre y el altímetro se apartan
+new IntersectionObserver(([e]) => document.body.classList.toggle('en-cierre', e.isIntersecting), { rootMargin: '0px 0px -35% 0px' }).observe(document.querySelector('.cierre'));
+
 // Botón de sonido: apagado por defecto, se recuerda la elección; se coloca a la izquierda de «Explorar en grande»
 const sonidoBtn = document.getElementById('sonidoBtn'), explorarBtn = document.getElementById('explorarBtn');
-const pintarSonido = () => { sonidoBtn.setAttribute('aria-pressed', String(Sonido.activo)); sonidoBtn.title = Sonido.activo ? 'Silenciar la máquina' : 'Oír la máquina'; };
+const pintarSonido = () => { sonidoBtn.setAttribute('aria-pressed', String(Sonido.activo)); sonidoBtn.title = Sonido.activo ? 'Sonido activado (pulsa para silenciar)' : 'Sonido apagado (pulsa para oír la máquina)'; };
 sonidoBtn.addEventListener('click', () => { Sonido.alternar(); pintarSonido(); });
 const colocarSonido = () => { const cs = getComputedStyle(explorarBtn); sonidoBtn.style.right = (parseFloat(cs.right) + explorarBtn.offsetWidth + 8) + 'px'; sonidoBtn.style.top = cs.top; };
 new ResizeObserver(colocarSonido).observe(explorarBtn); colocarSonido(); pintarSonido();
@@ -211,8 +215,18 @@ document.addEventListener('pieza-abierta', (e) => {
 (() => {
   const h = document.querySelector('.titulo');
   if (!h) return;
-  h.setAttribute('aria-label', h.textContent.replace(/\s+/g, ' ').trim());
+  h.setAttribute('aria-label', [...h.childNodes].map((n) => n.nodeName === 'BR' ? ' ' : n.textContent).join('').replace(/\s+/g, ' ').trim());
+  // Se construye con nodos y CSSOM (no con atributos style): la CSP de la página bloquea los estilos en línea
   let i = 0;
-  h.innerHTML = h.innerHTML.split(/(<br>)/).map((trozo) => trozo === '<br>' ? trozo
-    : [...trozo].map((c) => c === ' ' ? ' ' : `<span aria-hidden="true" style="--i:${i++}">${c}</span>`).join('')).join('');
+  const nodos = [];
+  h.childNodes.forEach((n) => {
+    if (n.nodeName === 'BR') { nodos.push(document.createElement('br')); return; }
+    for (const c of n.textContent) {
+      if (c === ' ') { nodos.push(' '); continue; }
+      const sp = document.createElement('span');
+      sp.setAttribute('aria-hidden', 'true'); sp.textContent = c; sp.style.setProperty('--i', i++);
+      nodos.push(sp);
+    }
+  });
+  h.replaceChildren(...nodos);
 })();

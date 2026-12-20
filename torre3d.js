@@ -1225,6 +1225,13 @@ const VISTAS = {
   'c-montaje': [[-26, 58, 120], [16, 22, 0]],
   'c-encender': [[-6, 46, 122], [32, 21, 2]],
 };
+const TAPA_DISIPADOR = new Set(['c-memoria', 'c-cpu', 'c-compilador']);
+let disipFant = false;
+function fantasmaDisipador() {
+  if (explorando || regionActual || !piezas.disipador) return;
+  const si = piezas.disipador.on && TAPA_DISIPADOR.has(vistaId);
+  if (si !== disipFant) { disipFant = si; fantasma(piezas.disipador, si); }
+}
 const REGION_DE = { 'c-transistor': 'transistores', 'c-puertas': 'puertas', 'c-sumador': 'sumador', 'c-alu': 'alu', 'c-biestable': 'registros', 'c-instrucciones': 'control' };
 
 function verChip(si) {
@@ -1233,7 +1240,7 @@ function verChip(si) {
   if (si) { chip.userData.espera = true; chip.userData.anim = null; chip.scale.setScalar(0.001); }
   else { chip.userData.espera = false; if (chip.visible) chip.userData.anim = { t0: performance.now(), dir: -1 }; }
   // El disipador se vuelve casi transparente mientras miramos el silicio que tapa
-  if (!explorando && piezas.disipador) fantasma(piezas.disipador, si && piezas.disipador.on);
+  if (!explorando && piezas.disipador) { fantasma(piezas.disipador, si && piezas.disipador.on); disipFant = si && piezas.disipador.on; }
 }
 
 function enfocar(id) {
@@ -1245,6 +1252,8 @@ function enfocar(id) {
   camTargetDest.set(...v[1]);
   regionActual = REGION_DE[id] || null;
   verChip(!!regionActual);
+  // Fuera del silicio, el disipador también se vuelve fantasma cuando la cámara mira lo que tapa (RAM, CPU, SSD)
+  fantasmaDisipador();
   Object.entries(regiones).forEach(([k, r]) => (r.objetivo = k === regionActual ? 1 : 0));
   if (regionActual && regiones[regionActual]) { etiqueta.textContent = regiones[regionActual].nombre; }
   else if (regionActual === 'transistores') etiqueta.textContent = 'El silicio de la CPU, ampliado';
@@ -1264,6 +1273,7 @@ function mostrar(hasta, actuales) {
   });
   nueva = [...actuales][0] || null;
   if (nueva && !regionActual) etiqueta.textContent = piezas[nueva].nombre;
+  fantasmaDisipador();
   despertar(1600);
 }
 
@@ -1409,7 +1419,7 @@ const INFO = {
   },
   ssd: {
     titulo: 'SSD', viaje: 'c-compilador',
-    que: 'Donde viven los programas cuando todo está apagado. Guarda electrones atrapados en celdas apiladas en más de doscientos pisos.',
+    que: 'Donde viven los programas cuando todo está apagado. Guarda electrones atrapados en celdas apiladas en cientos de pisos.',
     pasos: ['Cada celda atrapa electrones en una capa aislada.', 'Según cuántos tenga, guarda 3 o 4 bits, y los conserva sin corriente.', 'Las celdas se apilan en vertical para caber más.', 'Al abrir un programa, el sistema lo copia a la RAM por trozos, según los va necesitando.'],
   },
   grafica: {
@@ -1846,10 +1856,11 @@ function explorar(si) {
     controles.target.copy(camTarget);
     Object.entries(piezas).forEach(([id, p]) => { if (!p.on) { p.on = true; p.anim = { t0: performance.now() - Math.random() * 300, dir: 1 }; p.f = 0; p.scroll = false; p.grupo.position.copy(p.desde); p.grupo.visible = true; } });
     encender(true);
-    abrirPieza(null);
+    abrirPieza(null); disipFant = false;
   } else {
-    if (abierta) abrirPieza(null);
+    abrirPieza(null); disipFant = false; // deja todas las piezas sólidas
     pintarFicha(null);
+    fantasmaDisipador();
     renderer.domElement.style.cursor = '';
   }
   despertar(1500);

@@ -116,14 +116,14 @@
     const bB = h('button', { class: 'bit', type: 'button', 'aria-label': 'Entrada B', onclick: () => { b ^= 1; pintar(); } });
     const sal = h('span');
     const tabla = h('table', { class: 'verdad' });
-    const nota = h('p', { class: 'lectura' });
+    const nota = h('p', { class: 'lectura', 'aria-live': 'polite' });
     raiz.append(selector, h('div', { class: 'circuito' },
       h('div', { class: 'entradas' }, h('label', {}, 'A ', bA), h('label', { class: 'entB' }, 'B ', bB)),
       h('div', { class: 'cuerpo-puerta' }), h('div', { class: 'salida' }, 'Salida ', sal)), tabla, nota);
     function pintar() {
       const P = PUERTAS[actual];
       selector.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === actual));
-      [[bA, a], [bB, b]].forEach(([x, v]) => { x.textContent = v; x.classList.toggle('uno', !!v); });
+      [[bA, a], [bB, b]].forEach(([x, v]) => { x.textContent = v; x.classList.toggle('uno', !!v); x.setAttribute('aria-pressed', !!v); });
       raiz.querySelector('.entB').style.visibility = P.una ? 'hidden' : 'visible';
       raiz.querySelector('.cuerpo-puerta').textContent = actual;
       const s = P.una ? P.f(a) : P.f(a, b);
@@ -131,7 +131,7 @@
       const filas = P.una ? [[0], [1]] : [[0, 0], [0, 1], [1, 0], [1, 1]];
       tabla.innerHTML = `<tr><th>A</th>${P.una ? '' : '<th>B</th>'}<th>Salida</th></tr>` +
         filas.map((r) => `<tr class="${(r[0] === a && (P.una || r[1] === b)) ? 'aqui' : ''}">${r.map((x) => `<td>${x}</td>`).join('')}<td>${P.f(...r)}</td></tr>`).join('');
-      nota.textContent = `${P.txt} En la versión habitual (CMOS) lleva ${P.tr} transistores.`;
+      nota.textContent = `Salida: ${s}. ${P.txt} En su versión más habitual lleva ${P.tr} transistores.`;
     }
     pintar();
   };
@@ -148,7 +148,7 @@
         h('div', { class: 'fila' }, bx.caja, h('span', { class: 'dec' })),
         h('div', { class: 'fila' }, h('span', { class: 'op' }, '+'), by.caja, h('span', { class: 'dec' })),
         cadena,
-        h('div', { class: 'fila total' }, res, h('span', { class: 'dec' }))));
+        h('div', { class: 'fila total', 'aria-live': 'polite', 'aria-atomic': 'true' }, res, h('span', { class: 'dec' }))));
     function pintar() {
       const decs = raiz.querySelectorAll('.dec');
       decs[0].textContent = x; decs[1].textContent = y; decs[2].textContent = x + y;
@@ -188,7 +188,7 @@
     Object.keys(OPS_ALU).forEach((k) => sel.append(h('button', { type: 'button', 'data-k': k, onclick: () => { op = k; pintar(); } }, k)));
     const sal = h('div', { class: 'resultado' });
     const banderas = h('div', { class: 'banderas' });
-    const nota = h('p', { class: 'lectura' });
+    const nota = h('p', { class: 'lectura', 'aria-live': 'polite' });
     raiz.append(h('div', { class: 'fila' }, h('span', { class: 'op' }, 'A'), bx.caja, h('span', { class: 'dec' })),
       h('div', { class: 'fila' }, h('span', { class: 'op' }, 'B'), by.caja, h('span', { class: 'dec' })),
       h('label', { class: 'rotulo' }, 'Operación'), sel,
@@ -246,7 +246,7 @@
     const onda = h('div', { class: 'osciloscopio', 'aria-hidden': 'true' });
     const reg = bits(4, 0, (v) => { n = v; }, 'Registro contador');
     const boton = h('button', { class: 'accion', type: 'button' });
-    const nota = h('p', { class: 'lectura' });
+    const nota = h('p', { class: 'lectura', 'aria-live': 'polite' });
     raiz.append(onda, h('div', { class: 'fila' }, h('span', { class: 'op' }, 'Registro'), reg.caja, h('span', { class: 'dec' })), boton, nota);
     function tic() {
       alto = !alto;
@@ -461,7 +461,7 @@
           Placa.latir(false);
           boton.disabled = false;
           boton.textContent = 'Encender otra vez';
-          cuenta.textContent = `Hecho: ${cpu.fases} fases de reloj. A 4 GHz, una fase por tic, eso son unos 10 nanosegundos; una CPU real además solapa varias instrucciones a la vez.`;
+          cuenta.textContent = `Hecho: ese corazón lo ha dibujado el programa que acabas de ver, en ${cpu.fases} fases de reloj. A 4 GHz, una fase por tic, serían unos ${Math.round(cpu.fases / 4)} nanosegundos; una CPU real además solapa varias instrucciones a la vez.`;
           document.body.classList.add('terminado');
           return;
         }

@@ -37,6 +37,8 @@ body {
 .mono, code { font-family: var(--mono); }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--oxido); outline-offset: 3px; border-radius: 4px; }
+/* En fondos oscuros (placa, ficha, lienzo, sonda, Explorar) el foco va en oro: el anillo oscuro no se vería */
+.placa-marco :focus-visible, .lienzo :focus-visible, .ficha :focus-visible, .sonda :focus-visible { outline-color: var(--oro); }
 
 /* ---------- Portada ---------- */
 .portada {
@@ -157,8 +159,7 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
 .altimetro a {
   display: block; padding: 2px 0;
   font-size: .78rem; line-height: 1.5;
-  color: var(--tinta-2); text-decoration: none;
-  opacity: .55;
+  color: #5a6477; text-decoration: none;
 }
 .altimetro a .mono { font-size: .7rem; margin-right: .35rem; }
 .altimetro li.pasado a { opacity: .85; }
@@ -193,8 +194,8 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
 }
 /* Los bits del número: al llegar al capítulo, los unos se encienden de izquierda a derecha */
 .capitulo .num span { display: inline-block; transition: color .25s var(--curva), text-shadow .25s var(--curva); transition-delay: calc(var(--k) * 70ms + 120ms); }
-.capitulo.actual .num .b1 { color: var(--oro-osc); text-shadow: 0 0 10px rgba(240,177,59,.55); }
-.capitulo.actual .num .b0 { color: var(--tinta-2); opacity: .55; }
+.capitulo.actual .num .b1 { color: #7f5300; text-shadow: 0 0 10px rgba(240,177,59,.55); }
+.capitulo.actual .num .b0 { color: #5a6477; }
 .capitulo h2 {
   font: 600 clamp(2rem, 3.6vw, 3rem)/1.05 var(--cond);
   letter-spacing: -0.01em;
@@ -294,7 +295,7 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
 
 .celda rect { fill: #2a2448; stroke: rgba(63,184,208,.35); stroke-width: 1; transition: fill .2s; }
 .celda text { font-size: 9.5px; fill: #c7e9f0 !important; }
-.celda.vacia text { fill: #5d5788 !important; }
+.celda.vacia text { fill: #9893c0 !important; }
 .celda.de-video rect { stroke: rgba(162,145,242,.6); }
 .celda.programa rect { fill: #3e3270; stroke: var(--lila); }
 .celda.pc rect { stroke: var(--oro); stroke-width: 2; }
@@ -383,7 +384,7 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
 .entradas label, .salida { display: flex; align-items: center; gap: .5rem; font: 500 .9rem var(--mono); }
 .cuerpo-puerta {
   height: 70px; border-radius: 8px 40px 40px 8px;
-  border: 2px solid var(--rosa); color: var(--rosa);
+  border: 2px solid var(--rosa); color: #a82d63;
   display: grid; place-items: center;
   font: 600 1.1rem var(--mono);
 }
@@ -526,11 +527,11 @@ body:has(.capitulo:target) .poster { visibility: hidden; } /* si se entra por un
 .con-sonda .sonda { display: grid; gap: 6px; }
 .sonda-reg { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .sonda-reg b { color: #fff; font-weight: 500; }
-.sonda-reg .fase { color: #5f5a80; }
+.sonda-reg .fase { color: #8f8ab3; }
 .sonda-reg .fase.on { color: var(--verde); }
 .sonda-ram { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; }
 .sonda-ram span { text-align: center; padding: 1px 0; border-radius: 2px; background: #221e33; color: #c7e9f0; border: 1px solid transparent; }
-.sonda-ram span.vacia { color: #4f4a70; }
+.sonda-ram span.vacia { color: #8f8ab3; }
 .sonda-ram span.de-video { border-color: rgba(162,145,242,.45); }
 .sonda-ram span.programa { background: #3e3270; }
 .sonda-ram span.pc { border-color: var(--oro); }
@@ -648,7 +649,7 @@ body.explorando { overflow: hidden; }
   .explorando .lista-piezas ul { grid-template-columns: repeat(4, 1fr); }
   .explorando .lista-piezas button { font-size: .72rem; padding: .35rem; text-align: center; }
   .explorando .ficha { top: auto; bottom: 12px; max-height: 36svh; }
-  .explorando .explorar-ayuda { bottom: auto; top: 22px; left: 16px; transform: none; font-size: .72rem; }
+  .explorando .explorar-ayuda { bottom: auto; top: 22px; left: 16px; transform: none; font-size: .72rem; max-width: calc(100% - 190px); border-radius: 12px; line-height: 1.35; }
   .capitulo { scroll-margin-top: 42svh; }
 }
 .explorando .etiqueta3d:not(.sobre) { opacity: 0; }
@@ -676,7 +677,7 @@ body.explorando { overflow: hidden; }
 }
 .capitulo:nth-of-type(even) .piensalo { transform: rotate(.5deg); }
 @media (prefers-reduced-motion: reduce) { .piensalo, .capitulo:nth-of-type(even) .piensalo { transform: none; } }
-.altimetro a { opacity: .78; }
+.altimetro a { opacity: 1; }
 @media (max-width: 960px) {
   .banco { height: 40svh; }
   .banco::after { background: linear-gradient(0deg, var(--silicio) 0%, rgba(232,235,240,0) 12%); }
@@ -690,7 +691,7 @@ body.explorando { overflow: hidden; }
 .pasos-montaje { list-style: none; counter-reset: paso; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .35rem; }
 .pasos-montaje li {
   counter-increment: paso; display: grid; grid-template-columns: 2rem 1fr; align-items: baseline;
-  color: var(--tinta-2); opacity: .45; transition: opacity .35s, color .35s, transform .35s;
+  color: #5a6477; transition: opacity .35s, color .35s, transform .35s;
 }
 .pasos-montaje li::before { content: counter(paso, decimal-leading-zero); font: 500 .75rem var(--mono); }
 .pasos-montaje li.hecho { opacity: .85; color: var(--tinta); }
@@ -718,3 +719,12 @@ body.explorando { overflow: hidden; }
 .sonido-btn[aria-pressed="true"] .ondas { display: block; }
 .sonido-btn[aria-pressed="true"] .tachado { display: none; }
 .explorando .sonido-btn { display: none; }
+
+/* Ciclo 1 · pulido: en el cierre se apartan la torre fija y el altímetro, para que el pie respire */
+.banco, .altimetro { transition: opacity .4s var(--curva), visibility .4s; }
+body.en-cierre .banco, body.en-cierre .altimetro { opacity: 0; visibility: hidden; }
+/* Móvil: píxeles al tamaño de un dedo y la rejilla deja hacer scroll en vertical (pinta al tocar o arrastrar en horizontal) */
+@media (max-width: 960px) {
+  .lienzo { grid-template-columns: repeat(8, minmax(0, 36px)); width: 100%; max-width: 325px; box-sizing: border-box; touch-action: pan-y; }
+  .pixel { width: 100%; height: auto; aspect-ratio: 1; }
+}

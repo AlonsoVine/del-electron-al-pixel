@@ -14,8 +14,8 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c20'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23ffb21e'/%3E%3Cpath d='M12 5v4M16 5v4M20 5v4M12 23v4M16 23v4M20 23v4M5 12h4M5 16h4M5 20h4M23 12h4M23 16h4M23 20h4' stroke='%23c9ccd2' stroke-width='1.6'/%3E%3C/svg%3E">
   <link rel="preload" href="fuentes/ibm-plex-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fuentes/fuentes.css?v=11">
-  <link rel="stylesheet" href="estilos.css?v=11">
+  <link rel="stylesheet" href="fuentes/fuentes.css?v=15">
+  <link rel="stylesheet" href="estilos.css?v=15">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.min.js",
@@ -27,7 +27,7 @@
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/GTAOPass.js">
 <link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
-<link rel="modulepreload" href="torre3d.js?v=11">
+<link rel="modulepreload" href="torre3d.js?v=15">
 </head>
 <body>
 
@@ -53,7 +53,7 @@
 <main class="viaje">
   <aside class="banco" aria-label="El ordenador que estás construyendo">
     <div class="placa-marco">
-      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"><img class="poster" src="img/poster-torre.webp?v=11" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></div>
+      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"><img class="poster" src="img/poster-torre.webp?v=15" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></div>
       <div class="sonda" id="sonda" aria-label="Lectura de la memoria y los registros">
         <div class="sonda-reg"></div>
         <div class="sonda-ram"></div>
@@ -107,7 +107,7 @@
       <p class="num">0010</p>
       <h2>Un interruptor sin manos</h2>
       <p>Un transistor tiene tres terminales. Si el de control, la <em>puerta</em> (en inglés <em>gate</em>; nada que ver todavía con las puertas lógicas), recibe tensión, la corriente pasa entre los otros dos. Si no, se corta. Ese es el tipo N; el tipo P hace justo lo contrario, y los chips combinan los dos (CMOS).</p>
-      <p>Es un interruptor que se acciona con electricidad, así que un transistor puede encender a otro. Un procesador actual tiene miles de millones, varias decenas en los más grandes, y sus partes más finas, como la aleta (la lámina de silicio por la que pasa la corriente, rodeada por la puerta), miden solo unos pocos nanómetros.</p>
+      <p>Es un interruptor que se acciona con electricidad, así que un transistor puede encender a otro. Un procesador actual tiene miles de millones (decenas de miles de millones en los más grandes), y sus partes más finas miden solo unos pocos nanómetros.</p>
       <p class="piensalo">Es un grifo que se abre con otro grifo: la tensión en la puerta abre el paso, y lo que sale puede abrir el siguiente.</p>
       <div class="prueba" id="w-transistor"></div>
       <p class="pieza-nueva">En la torre: <b>la CPU</b> encaja en su zócalo. Delante flota su silicio ampliado: bajo la tapa metálica hay miles de millones de transistores.</p>
@@ -117,7 +117,7 @@
       <p class="num">0011</p>
       <h2>Puertas lógicas</h2>
       <p>Con unos pocos transistores bien colocados sale una <em>puerta</em>: un circuito que mira sus entradas y decide su salida con una regla fija.</p>
-      <p>NAND es especial. Solo con NAND se puede construir cualquier otra puerta y, con ellas, un ordenador entero. (La NOR también puede.)</p>
+      <p>NAND es especial: en teoría, solo con NAND se puede construir cualquier otra puerta y, con ellas, un ordenador entero (con NOR, también). Los chips reales mezclan varias, pero la idea es la misma.</p>
       <p class="piensalo">Como una cerradura de dos llaves: la AND solo abre si giras las dos; la OR, con cualquiera de ellas.</p>
       <div class="prueba" id="w-puertas"></div>
       <p class="pieza-nueva">Dentro de la CPU: la zona rosa son millones de puertas como estas, cableadas entre sí.</p>
@@ -157,7 +157,7 @@
       <p class="num">0111</p>
       <h2>El reloj</h2>
       <p>Si cada parte fuera a su ritmo, los resultados se pisarían. Un oscilador marca tics. Dos cerrojos en cadena (maestro y esclavo), uno abierto y otro cerrado en cada mitad del tic, forman un <em>flip-flop</em>: guarda solo en el instante de subida. Así todos los registros guardan a la vez.</p>
-      <p>Tu procesador da varios miles de millones de tics por segundo: un cristal de la placa vibra a unas decenas de MHz, de ahí sale un reloj base de 100 MHz y la CPU lo multiplica hasta unos 4 o 5 GHz. Este va despacio para que lo veas: en cada tic, el registro guarda lo que le da el sumador, que es su propio valor más uno.</p>
+      <p>Tu procesador da varios miles de millones de tics por segundo: un cristal de la placa vibra a unas decenas de MHz, de ahí sale un reloj base de 100 MHz y la CPU lo multiplica hasta entre 3 y 6 GHz, según el equipo. Este va despacio para que lo veas: en cada tic, el registro guarda lo que le da el sumador, que es su propio valor más uno.</p>
       <p class="piensalo">El reloj es el director de orquesta: nadie toca hasta que baja la batuta, y entonces todos a la vez.</p>
       <div class="prueba" id="w-reloj"></div>
       <p class="pieza-nueva">En la torre: el reloj de la placa es un cristal de cuarzo que vibra. La CPU multiplica su ritmo hasta miles de millones de tics, y cada tic calienta: por eso entra ahora <b>el disipador</b> con su ventilador.</p>
@@ -170,7 +170,7 @@
       <p>Nuestra máquina tiene 32 casillas de un byte. Las ocho últimas, de la 24 a la 31, son especiales: lo que guardes ahí acabará en la pantalla.</p>
       <p class="piensalo">Unas taquillas numeradas: con el número abres una sola y lees o cambias lo que guarda.</p>
       <div class="prueba" id="w-memoria"></div>
-      <p class="pieza-nueva">En la torre: <b>dos módulos de RAM</b> entran en sus ranuras. Las pistas entre la CPU y la RAM son el bus. Uno real tiene 64 hilos de datos; en la torre se iluminan 8, los de nuestra máquina, cuando viajan datos.</p>
+      <p class="pieza-nueva">En la torre: <b>dos módulos de RAM</b> entran en sus ranuras. Las pistas entre la CPU y la RAM son el bus. Un módulo DDR5 mueve 64 bits a la vez (en dos canales de 32); en la torre se iluminan 8, los de nuestra máquina, cuando viajan datos.</p>
     </section>
 
     <section class="capitulo" id="c-instrucciones" data-nivel="Instrucciones" data-piezas="">
@@ -197,7 +197,7 @@
       <p class="num">1011</p>
       <h2>De tu idioma al suyo</h2>
       <p>Nadie escribe bytes a mano. Escribes en un lenguaje legible, el <em>compilador</em> lo traduce a instrucciones y el <em>ensamblador</em> convierte cada una en su byte.</p>
-      <p>Luego el sistema operativo, que también es un programa, carga esos bytes en la memoria y pone el PC en la primera casilla. Este programa dibuja un corazón.</p>
+      <p>Luego el sistema operativo, que también es un programa, carga esos bytes en la memoria y le dice a la CPU por dónde empezar; en nuestra máquina, por la primera casilla. Este programa dibuja un corazón.</p>
       <p class="piensalo">Un traductor: tú escribes en un idioma cómodo y él lo pasa al único que entiende la máquina.</p>
       <div class="prueba" id="w-compilador"></div>
       <p class="pieza-nueva">En la torre: <b>el SSD</b> y <b>el disco duro</b>. Ahí viven los programas y tus archivos cuando la máquina está apagada; el sistema operativo los copia a la RAM para ejecutarlos. Y en la mesa, <b>el teclado y el ratón</b>: con ellos escribes el programa.</p>
@@ -256,10 +256,10 @@
 </footer>
 
 
-<script src="cpu.js?v=11"></script>
-<script src="sonido.js?v=11"></script>
-<script src="widgets.js?v=11"></script>
-<script type="module" src="torre3d.js?v=11"></script>
-<script type="module" src="app.js?v=11"></script>
+<script src="cpu.js?v=15"></script>
+<script src="sonido.js?v=15"></script>
+<script src="widgets.js?v=15"></script>
+<script type="module" src="torre3d.js?v=15"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>
