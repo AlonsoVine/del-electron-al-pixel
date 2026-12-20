@@ -1,0 +1,23 @@
+{
+  "name": "del-electron-al-pixel",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlonsoVine/del-electron-al-pixel.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AlonsoVine/del-electron-al-pixel/issues"
+  },
+  "homepage": "https://github.com/AlonsoVine/del-electron-al-pixel#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
