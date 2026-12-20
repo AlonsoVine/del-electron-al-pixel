@@ -12,6 +12,8 @@
   --oxido-2: #2c2650;
   --oro: #f0b13b;
   --oro-osc: #a66f00;
+  /* Curva de la casa: arranca con decisión y se asienta como un relé que cierra */
+  --curva: cubic-bezier(.2, .9, .25, 1);
   --rosa: #e3649b;
   --cian: #3fb8d0;
   --verde: #78c37b;
@@ -98,6 +100,19 @@ button { font: inherit; color: inherit; }
 .bit-encendido .bombilla { background: var(--oro); box-shadow: 0 0 0 6px rgba(240,177,59,.25), 0 0 40px 10px rgba(240,177,59,.55); }
 .primer-bit-texto { margin: 0; min-height: 3.2em; display: flex; align-items: center; }
 .portada-pie { max-width: 32rem; color: var(--tinta-2); margin: 2rem 0 0; }
+/* Vuelta al capítulo donde lo dejaste (solo si ya habías avanzado en este dispositivo) */
+.seguir {
+  display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.4rem;
+  font: 500 .95rem var(--sans); color: var(--tinta); text-decoration: none;
+  padding: .55rem .95rem .55rem .7rem; border-radius: 999px;
+  background: #fff; border: 1px solid rgba(24,32,49,.14);
+  box-shadow: 0 6px 18px -10px rgba(24,32,49,.45);
+  transition: transform .25s var(--curva), box-shadow .25s var(--curva);
+}
+.seguir .mono { font-size: .78rem; color: var(--oro-osc); background: #fbf3dd; padding: .1rem .4rem; border-radius: 4px; letter-spacing: .08em; }
+.seguir:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(24,32,49,.5); }
+.seguir:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+.seguir[hidden] { display: none; }
 .flecha-abajo {
   width: 1px; height: 64px; background: var(--tinta);
   margin-top: 1rem;
@@ -122,12 +137,23 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
   position: relative;
   display: flex; flex-direction: column-reverse; /* se sube: el nivel más bajo, abajo */
 }
+/* El pulso: la corriente sube por el altímetro con el scroll, como tensión por una pista de cobre */
 .altimetro ol::before {
   content: ''; position: absolute; left: -1px; bottom: 0; width: 2px;
-  height: calc(var(--progreso) * 100%);
-  background: var(--tinta);
-  transition: height .5s;
+  height: calc(var(--pulso, 0) * 100%);
+  background: linear-gradient(to top, var(--oro-osc), var(--oro));
+  box-shadow: 0 0 6px rgba(240,177,59,.55);
+  transition: height .12s linear;
 }
+/* El electrón: un punto que late en la punta de la corriente */
+.altimetro ol::after {
+  content: ''; position: absolute; left: -4px; bottom: calc(var(--pulso, 0) * 100% - 4px);
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #fff6dc; box-shadow: 0 0 0 2px var(--oro), 0 0 12px 3px rgba(240,177,59,.7);
+  transition: bottom .12s linear;
+  animation: latido 1.6s var(--curva) infinite;
+}
+@keyframes latido { 50% { box-shadow: 0 0 0 2px var(--oro), 0 0 4px 1px rgba(240,177,59,.4); } }
 .altimetro a {
   display: block; padding: 2px 0;
   font-size: .78rem; line-height: 1.5;
@@ -165,8 +191,10 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
   color: var(--tinta-2);
   margin: 0 0 .4rem;
 }
-.capitulo .num { transition: color .3s; }
-.capitulo.actual .num { color: var(--oro-osc); }
+/* Los bits del número: al llegar al capítulo, los unos se encienden de izquierda a derecha */
+.capitulo .num span { display: inline-block; transition: color .25s var(--curva), text-shadow .25s var(--curva); transition-delay: calc(var(--k) * 70ms + 120ms); }
+.capitulo.actual .num .b1 { color: var(--oro-osc); text-shadow: 0 0 10px rgba(240,177,59,.55); }
+.capitulo.actual .num .b0 { color: var(--tinta-2); opacity: .55; }
 .capitulo h2 {
   font: 600 clamp(2rem, 3.6vw, 3rem)/1.05 var(--cond);
   letter-spacing: -0.01em;
@@ -174,12 +202,28 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
 }
 .capitulo p { margin: 0 0 1rem; }
 .capitulo em { font-style: italic; }
+/* La pieza que entra en la torre lleva su etiqueta de componente: borde de bolsa antiestática y un chip a la izquierda */
 .pieza-nueva {
+  position: relative;
   font-size: .92rem;
   color: var(--tinta-2);
-  border-left: 3px solid var(--oxido);
-  padding-left: .8rem;
+  border: 1px dashed rgba(24,32,49,.28);
+  border-radius: 6px;
+  padding: .75rem .9rem .75rem 3rem;
   margin-top: 1.6rem !important;
+  isolation: isolate;
+  background: rgba(255,255,255,.45);
+}
+.pieza-nueva::before {
+  /* el chip: cuerpo oscuro con sus patas, dibujado solo con CSS */
+  content: ''; position: absolute; left: .9rem; top: .9rem; width: 1.15rem; height: 1.15rem;
+  background: var(--oxido); border-radius: 2px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(24,32,49,.25);
+}
+.pieza-nueva::after {
+  content: ''; position: absolute; left: .6rem; top: 1.08rem; width: 1.75rem; height: .8rem;
+  background: repeating-linear-gradient(0deg, var(--oro-osc) 0 1.5px, transparent 1.5px 4px);
+  z-index: -1; border-radius: 1px;
 }
 
 /* ---------- Placa ---------- */
@@ -419,6 +463,8 @@ input[type=range] { width: 100%; accent-color: var(--tinta); }
   .altimetro { display: none; }
   .viaje { grid-template-columns: 1fr; padding-left: 0; }
   .banco { grid-column: 1; grid-row: 1; height: 46svh; z-index: 5; padding: 8px 10px; background: var(--silicio); }
+  /* En móvil el pulso corre por el borde inferior del panel 3D */
+  .banco::before { content: ''; position: absolute; left: 10px; bottom: 3px; height: 2px; width: calc((100% - 20px) * var(--pulso, 0)); background: linear-gradient(90deg, var(--oro-osc), var(--oro)); box-shadow: 0 0 6px rgba(240,177,59,.6); border-radius: 2px; z-index: 6; transition: width .12s linear; }
   .relato { grid-row: 2; padding: 0 6vw 20vh; }
   .placa-marco { height: 100%; padding: 8px; border-radius: 14px; }
   #placa { max-height: calc(46svh - 56px); }
@@ -454,22 +500,26 @@ body:has(.capitulo:target) .poster { visibility: hidden; } /* si se entra por un
 @container (width <= 960px) and (1 <= aspect-ratio < 1.3) { .poster { display: block; left: 37.04cqw; top: calc(50cqh - 21.28cqw); width: 42.14cqw; } }
 /* Solo en desarrollo (?comparar): póster a media opacidad sobre el primer fotograma */
 .escena.comparar .poster { opacity: .5; visibility: visible; transition: none; }
-@media (prefers-reduced-motion: reduce) { .escena canvas, .poster { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .escena canvas, .poster { transition: none; } .altimetro ol::after { animation: none; } .capitulo .num span { transition-delay: 0s; } }
 .sin-3d { color: #ece9ff; padding: 2rem; }
 .etiqueta3d {
+  /* Como la serigrafía de una placa: letra técnica marfil, contorno fino de componente y una guía hasta el pad */
   position: absolute; left: 0; top: 0;
   pointer-events: none;
-  font: 500 .8rem var(--sans);
-  color: #fff;
-  background: rgba(21,19,28,.9);
-  border: 1px solid rgba(255,255,255,.18);
-  padding: .3rem .6rem;
-  border-radius: 6px;
+  font: 500 .74rem/1.2 var(--mono);
+  letter-spacing: .02em;
+  color: #f4efdf;
+  background: rgba(14,16,20,.62);
+  border: 1px solid rgba(244,239,223,.55);
+  padding: .32rem .55rem;
+  border-radius: 2px;
   white-space: nowrap;
   margin: -2.6rem 0 0 .8rem;
-  opacity: 0; transition: opacity .3s;
+  opacity: 0; transition: opacity .3s var(--curva);
 }
-.etiqueta3d::before { content: ''; position: absolute; left: -.8rem; bottom: -1.1rem; width: 1.1rem; height: 1px; background: rgba(255,255,255,.5); transform: rotate(-50deg); transform-origin: right; }
+/* Guía en diagonal y el pad redondo en la pieza */
+.etiqueta3d::before { content: ''; position: absolute; left: -.8rem; bottom: -1.1rem; width: 1.15rem; height: 1px; background: rgba(244,239,223,.7); transform: rotate(-50deg); transform-origin: right; }
+.etiqueta3d::after { content: ''; position: absolute; left: -1.05rem; bottom: -1.32rem; width: 6px; height: 6px; border-radius: 50%; border: 1px solid #f4efdf; background: var(--oro); box-shadow: 0 0 6px rgba(240,177,59,.8); }
 .etiqueta3d.visible { opacity: 1; }
 .placa-marco .placa-estado { position: absolute; left: 16px; top: 14px; margin: 0; font-size: .82rem; color: #e9e6fb; background: rgba(21,19,28,.6); padding: .25rem .6rem; border-radius: 6px; }
 .sonda { display: none; padding: 8px 12px 10px; border-top: 1px solid rgba(255,255,255,.08); background: #121018; font: .72rem var(--mono); color: #b9b4d8; }
@@ -558,7 +608,7 @@ body.explorando { overflow: hidden; }
 .placa-marco .placa-estado { left: auto; right: 24px; top: auto; bottom: 22px; background: rgba(255,255,255,.9); color: var(--tinta); border: 1px solid rgba(24,32,49,.08); font-size: .8rem; z-index: 3; }
 .explorar-btn { right: 24px; top: 20px; color: var(--tinta); background: rgba(255,255,255,.75); border-color: rgba(24,32,49,.15); z-index: 3; }
 .explorar-btn:hover { background: #fff; }
-.etiqueta3d { background: rgba(24,32,49,.86); border-color: rgba(255,255,255,.1); z-index: 3; }
+.etiqueta3d { z-index: 3; }
 .sonda {
   position: absolute; right: 24px; bottom: 62px; z-index: 3;
   width: min(560px, 48vw);
@@ -609,10 +659,23 @@ body.explorando { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .titulo span { transition: none; } }
 
 /* Ronda 3: analogía de cada capítulo, contraste y móvil */
+/* La analogía es una nota de taller pegada con cinta al banco: papel cálido, un poco torcida */
 .piensalo {
-  border-left: 3px solid var(--oro); padding: .2rem 0 .2rem .9rem;
-  font-style: italic; color: var(--tinta-2);
+  position: relative;
+  background: #fbf6e8; color: #4a4232;
+  padding: .85rem 1rem .8rem 1.05rem;
+  border-radius: 2px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 14px -8px rgba(60,45,10,.35);
+  transform: rotate(-.6deg);
+  font-size: .98rem;
 }
+.piensalo::before {
+  content: ''; position: absolute; top: -9px; left: 50%; width: 74px; height: 18px; margin-left: -37px;
+  background: rgba(240,177,59,.42); transform: rotate(2deg);
+  clip-path: polygon(3% 0, 100% 6%, 97% 100%, 0 92%);
+}
+.capitulo:nth-of-type(even) .piensalo { transform: rotate(.5deg); }
+@media (prefers-reduced-motion: reduce) { .piensalo, .capitulo:nth-of-type(even) .piensalo { transform: none; } }
 .altimetro a { opacity: .78; }
 @media (max-width: 960px) {
   .banco { height: 40svh; }
@@ -640,3 +703,18 @@ body.explorando { overflow: hidden; }
   .pasos-montaje { font-size: .85rem; }
 }
 @media (prefers-reduced-motion: reduce) { .pasos-montaje li { transition: none; } }
+
+/* ---------- Sonido ---------- */
+/* Botón redondo junto a «Explorar en grande»; su posición la ajusta app.js según el ancho de ese botón */
+.sonido-btn {
+  position: absolute; top: 20px; right: 190px; z-index: 3;
+  width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center;
+  color: var(--tinta); background: rgba(255,255,255,.75); border: 1px solid rgba(24,32,49,.15); cursor: pointer;
+  transition: background .2s var(--curva), color .2s var(--curva), box-shadow .2s var(--curva);
+}
+.sonido-btn:hover { background: #fff; }
+.sonido-btn .ondas { display: none; }
+.sonido-btn[aria-pressed="true"] { color: var(--oro-osc); box-shadow: 0 0 0 3px rgba(240,177,59,.3); }
+.sonido-btn[aria-pressed="true"] .ondas { display: block; }
+.sonido-btn[aria-pressed="true"] .tachado { display: none; }
+.explorando .sonido-btn { display: none; }

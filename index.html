@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Solo se carga lo de esta web: nada de terceros. El hash autoriza el importmap en línea (si cambia, hay que recalcularlo). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bgMiZ5XudRc3ON+iOP7TJVjZSb2mE636fa8zgcfI2dE='; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Del electrón al píxel · Cómo funciona un ordenador</title>
   <meta name="description" content="Un viaje por scroll desde la tensión en un cable hasta el píxel de tu pantalla, construyendo un ordenador pieza a pieza.">
   <meta name="theme-color" content="#e9ebef">
@@ -11,8 +14,8 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c20'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23ffb21e'/%3E%3Cpath d='M12 5v4M16 5v4M20 5v4M12 23v4M16 23v4M20 23v4M5 12h4M5 16h4M5 20h4M23 12h4M23 16h4M23 20h4' stroke='%23c9ccd2' stroke-width='1.6'/%3E%3C/svg%3E">
   <link rel="preload" href="fuentes/ibm-plex-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fuentes/fuentes.css?v=10">
-  <link rel="stylesheet" href="estilos.css?v=10">
+  <link rel="stylesheet" href="fuentes/fuentes.css?v=11">
+  <link rel="stylesheet" href="estilos.css?v=11">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.min.js",
@@ -24,7 +27,7 @@
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/GTAOPass.js">
 <link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
-<link rel="modulepreload" href="torre3d.js?v=10">
+<link rel="modulepreload" href="torre3d.js?v=11">
 </head>
 <body>
 
@@ -39,6 +42,7 @@
     <p class="primer-bit-texto" id="primerBitTexto">Pulsa el interruptor.</p>
   </div>
   <p class="portada-pie">Baja para construir un ordenador entero a partir de este gesto. Junto a este texto, una torre vacía irá recibiendo cada pieza en cuanto la entiendas.</p>
+  <a class="seguir" id="seguir" href="#" hidden></a>
   <div class="flecha-abajo" aria-hidden="true"></div>
 </header>
 
@@ -49,13 +53,14 @@
 <main class="viaje">
   <aside class="banco" aria-label="El ordenador que estás construyendo">
     <div class="placa-marco">
-      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"><img class="poster" src="img/poster-torre.webp?v=10" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></div>
+      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"><img class="poster" src="img/poster-torre.webp?v=11" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></div>
       <div class="sonda" id="sonda" aria-label="Lectura de la memoria y los registros">
         <div class="sonda-reg"></div>
         <div class="sonda-ram"></div>
       </div>
       <p class="placa-estado" id="placaEstado">Chasis vacío.</p>
       <button class="explorar-btn" id="explorarBtn" type="button">Explorar en grande</button>
+      <button class="sonido-btn" id="sonidoBtn" type="button" aria-pressed="false" aria-label="Sonido de la máquina" title="Sonido de la máquina"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="tachado" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <aside class="ficha" id="ficha" hidden aria-live="polite">
         <h3 class="ficha-titulo"></h3>
         <p class="ficha-que"></p>
@@ -251,9 +256,10 @@
 </footer>
 
 
-<script src="cpu.js?v=10"></script>
-<script src="widgets.js?v=10"></script>
-<script type="module" src="torre3d.js?v=10"></script>
-<script type="module" src="app.js?v=10"></script>
+<script src="cpu.js?v=11"></script>
+<script src="sonido.js?v=11"></script>
+<script src="widgets.js?v=11"></script>
+<script type="module" src="torre3d.js?v=11"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

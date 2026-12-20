@@ -253,6 +253,7 @@
       rastro.push(alto);
       if (rastro.length > 24) rastro.shift();
       if (alto) { n = (n + 1) & 15; reg.valor = n; }
+      window.Sonido && Sonido.tic(alto);
       pintar();
     }
     function pintar() {
@@ -447,11 +448,13 @@
       boton.disabled = true;
       traza.textContent = 'La fuente da tensión, avisa de que está estable y la CPU arranca leyendo el firmware de la placa, que comprueba las piezas (POST).';
       Placa.arrancar();
+      if (window.Sonido) { Sonido.ventilador(true); setTimeout(Sonido.pitido, 1400); }
       setTimeout(() => { Placa.latir(true); boton.textContent = 'Ejecutando…'; arrancarCPU(); }, 3100);
     });
     function arrancarCPU() {
       const tic = () => {
         const sigue = cpu.paso();
+        window.Sonido && Sonido.tic(cpu.fases < 12);
         traza.textContent = cpu.mensaje;
         if (!sigue) {
           clearTimeout(timer); timer = null;

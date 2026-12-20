@@ -1115,7 +1115,7 @@ function bucle(t) {
     p.grupo.position.copy(p.desde).multiplyScalar(f);
     p.grupo.position.y += p.anim.dir > 0 ? Math.sin(f * Math.PI) * 1.5 : 0;
     p.grupo.visible = true;
-    if (k >= 1) { if (p.anim.dir < 0) p.grupo.visible = false; else if (p.anim.pulso) pulsoBloom = t; p.anim = null; }
+    if (k >= 1) { if (p.anim.dir < 0) p.grupo.visible = false; else if (p.anim.pulso) { pulsoBloom = t; document.dispatchEvent(new Event('pieza-encaja')); } p.anim = null; }
   });
 
   if (bloom) {
@@ -1180,8 +1180,8 @@ function bucle(t) {
     tmp.project(camera);
     const x = recorte + (tmp.x * 0.5 + 0.5) * (contenedor.clientWidth - recorte), y = (-tmp.y * 0.5 + 0.5) * contenedor.clientHeight;
     const dentro = tmp.z < 1 && x > 20 && x < contenedor.clientWidth - 20 && y > 20 && y < contenedor.clientHeight - 20;
-    if (etiqueta._txt !== etiqueta.textContent) { etiqueta._txt = etiqueta.textContent; etiqueta._w = etiqueta.offsetWidth; }
-    const xe = Math.min(x, contenedor.clientWidth - (etiqueta._w || 0) - 12); // que no se salga por la derecha
+    if (etiqueta._txt !== etiqueta.textContent || !etiqueta._w) { etiqueta._txt = etiqueta.textContent; etiqueta._w = etiqueta.offsetWidth; }
+    const xe = Math.min(x, contenedor.clientWidth - (etiqueta._w || 0) - 34); // que no se salga por la derecha (más el margen de la guía)
     etiqueta.style.transform = `translate(${xe}px, ${y}px)`;
     etiqueta.classList.toggle('visible', dentro);
   } else etiqueta.classList.remove('visible');

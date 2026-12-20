@@ -13,6 +13,14 @@ capitulos.forEach((c) => {
   if (nombre && Bancos[nombre]) Bancos[nombre](w, cpu);
 });
 
+// Cada número de capítulo se parte en bits: al entrar, los unos se encienden de uno en uno
+capitulos.forEach((c) => {
+  const n = c.querySelector('.num');
+  const bits = n.textContent.trim();
+  n.setAttribute('aria-label', 'Capítulo ' + parseInt(bits, 2) + ' (' + bits + ' en binario)');
+  n.replaceChildren(...[...bits].map((b, k) => { const s = document.createElement('span'); s.textContent = b; s.className = b === '1' ? 'b1' : 'b0'; s.style.setProperty('--k', k); s.setAttribute('aria-hidden', 'true'); return s; }));
+});
+
 // Altímetro y escalera final
 const alt = document.getElementById('altimetro');
 const esc = document.getElementById('escalera');
@@ -21,7 +29,7 @@ capitulos.forEach((c) => {
   a.href = '#' + c.id;
   const n = document.createElement('span');
   n.className = 'mono';
-  n.textContent = c.querySelector('.num').textContent;
+  n.textContent = c.querySelector('.num').textContent.trim();
   a.append(n, ' ' + c.dataset.nivel);
   const li = document.createElement('li');
   li.append(a);
@@ -56,6 +64,7 @@ function entrar(i) {
   enlaces.forEach((l, k) => { l.classList.toggle('actual', k === i); l.classList.toggle('pasado', k < i); });
   document.documentElement.style.setProperty('--progreso', i < 0 ? 0 : (i + 1) / capitulos.length);
   const id = i < 0 ? 'inicio' : capitulos[i].id;
+  if (i > 0) try { localStorage.setItem('electron-capitulo', id); } catch (e) { /* sin almacenamiento */ }
   Placa.enfocar(id);
   if (i < 0) {
     Placa.mostrar(new Set(), new Set());
@@ -79,7 +88,7 @@ function entrar(i) {
     if (!document.body.classList.contains('terminado')) { cpu.mem.fill(0, 24, 32); cpu.avisar(); }
   }
   if (id === 'c-pantalla' && cpu.mem.slice(24).every((v) => v === 0)) { [0x00, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0x00].forEach((v, k) => (cpu.mem[24 + k] = v)); cpu.avisar(); }
-  if (id !== 'c-encender') Placa.encender(false);
+  if (id !== 'c-encender') { Placa.encender(false); window.Sonido && Sonido.ventilador(false); }
   Placa.montaje(id === 'c-montaje');
   if (id === 'c-montaje') montado = true;
   document.body.classList.toggle('con-sonda', hay.has('ram'));
@@ -96,6 +105,8 @@ function medir() {
   const tramo = r && capitulos[idx].classList.contains('montaje') ? r.height - window.innerHeight * 0.6 : window.innerHeight * 0.5;
   const prog = r ? Math.max(0, Math.min(1, (linea - r.top) / tramo)) : 0;
   Placa.progreso(prog);
+  // El pulso de corriente avanza de forma continua por el altímetro: capítulo actual más lo que llevas de él
+  document.documentElement.style.setProperty('--pulso', idx < 0 ? 0 : Math.min(1, (idx + Math.min(1, prog)) / capitulos.length));
   if (r && capitulos[idx].id === 'c-montaje') {
     document.querySelectorAll('#pasosMontaje li').forEach((li, k) => {
       const a = 0.04 + k * 0.07;
@@ -104,6 +115,27 @@ function medir() {
     });
   }
 }
+
+// «Sigue donde lo dejaste»: si ya habías avanzado en este dispositivo, la portada te ofrece volver ahí
+{
+  let guardado = null;
+  try { guardado = localStorage.getItem('electron-capitulo'); } catch (e) { /* sin almacenamiento */ }
+  const c = guardado && document.getElementById(guardado);
+  const seguir = document.getElementById('seguir');
+  if (c && !location.hash) {
+    const bits = c.querySelector('.num').textContent.trim();
+    seguir.href = '#' + guardado;
+    seguir.innerHTML = `<span class="mono">${bits}</span> Sigue donde lo dejaste: ${c.querySelector('h2').textContent}`;
+    seguir.hidden = false;
+  }
+}
+
+// Botón de sonido: apagado por defecto, se recuerda la elección; se coloca a la izquierda de «Explorar en grande»
+const sonidoBtn = document.getElementById('sonidoBtn'), explorarBtn = document.getElementById('explorarBtn');
+const pintarSonido = () => { sonidoBtn.setAttribute('aria-pressed', String(Sonido.activo)); sonidoBtn.title = Sonido.activo ? 'Silenciar la máquina' : 'Oír la máquina'; };
+sonidoBtn.addEventListener('click', () => { Sonido.alternar(); pintarSonido(); });
+const colocarSonido = () => { const cs = getComputedStyle(explorarBtn); sonidoBtn.style.right = (parseFloat(cs.right) + explorarBtn.offsetWidth + 8) + 'px'; sonidoBtn.style.top = cs.top; };
+new ResizeObserver(colocarSonido).observe(explorarBtn); colocarSonido(); pintarSonido();
 
 await Placa.construir(document.getElementById('escena'));
 Placa.ponerSonda(document.getElementById('sonda'));
