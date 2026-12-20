@@ -17,8 +17,9 @@ capitulos.forEach((c) => {
 capitulos.forEach((c) => {
   const n = c.querySelector('.num');
   const bits = n.textContent.trim();
-  n.setAttribute('aria-label', 'Capítulo ' + parseInt(bits, 2) + ' (' + bits + ' en binario)');
-  n.replaceChildren(...[...bits].map((b, k) => { const s = document.createElement('span'); s.textContent = b; s.className = b === '1' ? 'b1' : 'b0'; s.style.setProperty('--k', k); s.setAttribute('aria-hidden', 'true'); return s; }));
+  n.dataset.bits = bits;
+  const lector = document.createElement('span'); lector.className = 'solo-lector'; lector.textContent = 'Capítulo ' + parseInt(bits, 2) + ' (' + bits + ' en binario)';
+  n.replaceChildren(lector, ...[...bits].map((b, k) => { const s = document.createElement('span'); s.textContent = b; s.className = b === '1' ? 'b1' : 'b0'; s.style.setProperty('--k', k); s.setAttribute('aria-hidden', 'true'); return s; }));
 });
 
 // Altímetro y escalera final
@@ -29,7 +30,7 @@ capitulos.forEach((c) => {
   a.href = '#' + c.id;
   const n = document.createElement('span');
   n.className = 'mono';
-  n.textContent = c.querySelector('.num').textContent.trim();
+  n.textContent = c.querySelector('.num').dataset.bits;
   a.append(n, ' ' + c.dataset.nivel);
   const li = document.createElement('li');
   li.append(a);
@@ -125,7 +126,7 @@ function medir() {
   const seguir = document.getElementById('seguir');
   if (c && !location.hash) {
     const bits = document.createElement('span');
-    bits.className = 'mono'; bits.textContent = c.querySelector('.num').textContent.trim();
+    bits.className = 'mono'; bits.textContent = c.querySelector('.num').dataset.bits;
     seguir.href = '#' + c.id;
     bits.title = 'Capítulo ' + parseInt(bits.textContent, 2) + ', en binario';
     seguir.append(bits, ` Sigue en el capítulo ${parseInt(bits.textContent, 2)}: ${c.querySelector('h2').textContent}`);

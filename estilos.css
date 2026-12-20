@@ -377,7 +377,7 @@ body:has(.capitulo.actual) .altimetro { opacity: 1; pointer-events: auto; }
 .operacion .fila.total { padding-left: calc(5rem - 46px); }
 .resultado { display: inline-flex; gap: 4px; }
 .cadena { display: flex; gap: 4px; padding-left: 5rem; height: 1.1rem; }
-.me-llevo { width: 34px; font: .72rem var(--mono); color: var(--oro-osc); text-align: left; transform: translateX(-14px); }
+.me-llevo { width: 34px; font: .72rem var(--mono); color: #7f5300; text-align: left; transform: translateX(-14px); }
 
 .circuito { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
 .entradas { display: grid; gap: .5rem; }
@@ -439,10 +439,11 @@ input[type=range] { width: 100%; accent-color: var(--tinta); }
 
 .traductor { display: grid; grid-template-columns: 1.6fr 1fr 1.1fr; gap: .25rem .8rem; font-size: .82rem; }
 .traductor .cab { font-size: .8rem; color: var(--tinta-2); border-bottom: 1px solid var(--linea); padding-bottom: .2rem; }
-.traductor > div:not(.cab) { opacity: .25; transition: opacity .3s; display: flex; flex-direction: column; }
+/* Lo que aún no se ha traducido va en gris legible (AA); lo traducido, en tinta y con peso */
+.traductor > div:not(.cab) { color: #5a6477; transition: color .3s; display: flex; flex-direction: column; }
 .traductor .comentario { opacity: 1 !important; color: var(--tinta-2); grid-column: auto; }
 .traductor .alto.comentario { overflow-wrap: anywhere; }
-.traductor .hecho { opacity: 1; }
+.traductor .hecho { color: var(--tinta); font-weight: 500; }
 .traductor > div:nth-child(3n+2) .hecho, .traductor .hecho span { color: var(--tinta); }
 .traductor small { font-family: var(--sans); color: #7a5410; font-size: .82rem; line-height: 1.35; }
 
@@ -720,6 +721,8 @@ body.explorando { overflow: hidden; }
 .sonido-btn[aria-pressed="true"] .tachado { display: none; }
 .explorando .sonido-btn { display: none; }
 
+/* Texto solo para lectores de pantalla */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Ciclo 1 · pulido: en el cierre se apartan la torre fija y el altímetro, para que el pie respire */
 .banco, .altimetro { transition: opacity .4s var(--curva), visibility .4s; }
 body.en-cierre .banco, body.en-cierre .altimetro { opacity: 0; visibility: hidden; }

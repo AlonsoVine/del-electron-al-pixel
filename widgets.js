@@ -34,6 +34,7 @@
         b.textContent = on ? '1' : '0';
         b.classList.toggle('uno', on);
         b.setAttribute('aria-pressed', on);
+        b.setAttribute('aria-label', `${etiqueta ? etiqueta + ', ' : ''}bit de valor ${2 ** i}: ${on ? 1 : 0}`); // el nombre incluye el número que se ve
       });
     }
     pintar();
@@ -123,7 +124,7 @@
     function pintar() {
       const P = PUERTAS[actual];
       selector.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === actual));
-      [[bA, a], [bB, b]].forEach(([x, v]) => { x.textContent = v; x.classList.toggle('uno', !!v); x.setAttribute('aria-pressed', !!v); });
+      [[bA, a], [bB, b]].forEach(([x, v]) => { x.textContent = v; x.classList.toggle('uno', !!v); x.setAttribute('aria-pressed', !!v); x.setAttribute('aria-label', `${x === bA ? 'Entrada A' : 'Entrada B'}: ${v}`); });
       raiz.querySelector('.entB').style.visibility = P.una ? 'hidden' : 'visible';
       raiz.querySelector('.cuerpo-puerta').textContent = actual;
       const s = P.una ? P.f(a) : P.f(a, b);
