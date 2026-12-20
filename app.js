@@ -120,12 +120,14 @@ function medir() {
 {
   let guardado = null;
   try { guardado = localStorage.getItem('electron-capitulo'); } catch (e) { /* sin almacenamiento */ }
-  const c = guardado && document.getElementById(guardado);
+  // Solo vale el id de un capítulo real: lo guardado puede venir manipulado
+  const c = capitulos.find((x) => x.id === guardado);
   const seguir = document.getElementById('seguir');
   if (c && !location.hash) {
-    const bits = c.querySelector('.num').textContent.trim();
-    seguir.href = '#' + guardado;
-    seguir.innerHTML = `<span class="mono">${bits}</span> Sigue donde lo dejaste: ${c.querySelector('h2').textContent}`;
+    const bits = document.createElement('span');
+    bits.className = 'mono'; bits.textContent = c.querySelector('.num').textContent.trim();
+    seguir.href = '#' + c.id;
+    seguir.append(bits, ' Sigue donde lo dejaste: ' + c.querySelector('h2').textContent);
     seguir.hidden = false;
   }
 }
