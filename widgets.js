@@ -243,14 +243,15 @@
 
   // 0111 · Reloj
   W.reloj = (raiz) => {
-    let n = 0, alto = false, timer = null, rastro = [];
+    // El osciloscopio arranca con la señal plana a 0 V, como uno de verdad antes de conectar el reloj
+    let n = 0, alto = false, timer = null, rastro = Array(24).fill(false), tics = 0;
     const onda = h('div', { class: 'osciloscopio', 'aria-hidden': 'true' });
-    const reg = bits(4, 0, (v) => { n = v; }, 'Registro contador');
+    const reg = bits(4, 0, (v) => { n = v; pintar(); }, 'Registro contador');
     const boton = h('button', { class: 'accion', type: 'button' });
     const nota = h('p', { class: 'lectura', 'aria-live': 'polite' });
     raiz.append(onda, h('div', { class: 'fila' }, h('span', { class: 'op' }, 'Registro'), reg.caja, h('span', { class: 'dec' })), boton, nota);
     function tic() {
-      alto = !alto;
+      alto = !alto; tics++;
       rastro.push(alto);
       if (rastro.length > 24) rastro.shift();
       if (alto) { n = (n + 1) & 15; reg.valor = n; }
@@ -261,7 +262,7 @@
       onda.innerHTML = rastro.map((a, i) => `<i class="${a ? 'alto' : ''}${a && !rastro[i - 1] ? ' subida' : ''}"></i>`).join('');
       raiz.querySelector('.dec').textContent = n;
       boton.textContent = timer ? 'Parar el reloj' : 'Poner el reloj en marcha';
-      nota.textContent = n === 0 && rastro.length > 2 ? 'Al pasar de 15 vuelve a 0: con 4 bits no cabe el 16.' : 'Cada subida (en oro) es un tic: el registro guarda su valor más uno.';
+      nota.textContent = n === 0 && tics > 2 ? 'Al pasar de 15 vuelve a 0: con 4 bits no cabe el 16.' : 'Cada subida (en oro) es un tic: el registro guarda su valor más uno.';
     }
     boton.addEventListener('click', () => {
       if (timer) { clearInterval(timer); timer = null; Placa.latir(false); }
