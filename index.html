@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Del electrón al píxel · Cómo funciona un ordenador</title>
+  <meta name="description" content="Un viaje por scroll desde la tensión en un cable hasta el píxel de tu pantalla, construyendo un ordenador pieza a pieza.">
+  <meta name="theme-color" content="#e9ebef">
+  <meta property="og:title" content="Del electrón al píxel">
+  <meta property="og:description" content="Cómo funciona un ordenador, de la tensión en un cable al píxel de tu pantalla, montando un PC en 3D pieza a pieza.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c20'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23ffb21e'/%3E%3Cpath d='M12 5v4M16 5v4M20 5v4M12 23v4M16 23v4M20 23v4M5 12h4M5 16h4M5 20h4M23 12h4M23 16h4M23 20h4' stroke='%23c9ccd2' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@300;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css?v=6">
+</head>
+<body>
+
+<header class="portada">
+  <p class="portada-pre">Cómo funciona un ordenador, de abajo arriba</p>
+  <h1 class="titulo">Del electrón<br>al píxel</h1>
+  <div class="primer-bit">
+    <button class="interruptor" id="interruptor" aria-pressed="false" aria-label="Interruptor: enciende un bit">
+      <span class="palanca"></span>
+    </button>
+    <div class="bombilla" id="bombilla" aria-hidden="true"></div>
+    <p class="primer-bit-texto" id="primerBitTexto">Pulsa el interruptor.</p>
+  </div>
+  <p class="portada-pie">Baja para construir un ordenador entero a partir de este gesto. Junto a este texto, una torre vacía irá recibiendo cada pieza en cuanto la entiendas.</p>
+  <div class="flecha-abajo" aria-hidden="true"></div>
+</header>
+
+<nav class="altimetro" aria-label="Niveles del viaje">
+  <ol id="altimetro"></ol>
+</nav>
+
+<main class="viaje">
+  <aside class="banco" aria-label="El ordenador que estás construyendo">
+    <div class="placa-marco">
+      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"></div>
+      <div class="sonda" id="sonda" aria-label="Lectura de la memoria y los registros">
+        <div class="sonda-reg"></div>
+        <div class="sonda-ram"></div>
+      </div>
+      <p class="placa-estado" id="placaEstado">Chasis vacío.</p>
+      <button class="explorar-btn" id="explorarBtn" type="button">Explorar en grande</button>
+      <aside class="ficha" id="ficha" hidden aria-live="polite">
+        <h3 class="ficha-titulo"></h3>
+        <p class="ficha-que"></p>
+        <ol class="ficha-pasos"></ol>
+        <div class="ficha-acciones">
+          <button type="button" class="ficha-cerrar" id="fichaCerrar">Cerrar la pieza</button>
+          <a class="ficha-viaje" href="#">Verla en el viaje</a>
+        </div>
+      </aside>
+      <nav class="lista-piezas" aria-label="Piezas del ordenador">
+        <p>Piezas</p>
+        <ul>
+          <li><button type="button" data-pieza="fuente">Fuente de alimentación</button></li>
+          <li><button type="button" data-pieza="placabase">Placa base</button></li>
+          <li><button type="button" data-pieza="cpu">CPU</button></li>
+          <li><button type="button" data-pieza="disipador">Disipador</button></li>
+          <li><button type="button" data-pieza="ram">Memoria RAM</button></li>
+          <li><button type="button" data-pieza="ssd">SSD</button></li>
+          <li><button type="button" data-pieza="hdd">Disco duro</button></li>
+          <li><button type="button" data-pieza="grafica">Tarjeta gráfica</button></li>
+          <li><button type="button" data-pieza="monitor">Monitor</button></li>
+          <li><button type="button" data-pieza="teclado">Teclado</button></li>
+          <li><button type="button" data-pieza="raton">Ratón</button></li>
+        </ul>
+      </nav>
+      <div class="explorar-ayuda" id="explorarAyuda">Arrastra para girar · rueda para acercar · pulsa una pieza para abrirla</div>
+      <button class="explorar-salir" id="explorarSalir" type="button">Volver al viaje</button>
+    </div>
+  </aside>
+
+  <div class="relato">
+
+    <section class="capitulo" id="c-tension" data-nivel="Tensión" data-piezas="fuente placabase">
+      <p class="num">0001</p>
+      <h2>Dos estados</h2>
+      <p>Un ordenador no entiende de números ni de letras. Lo único que distingue es si en un cable hay tensión alta o baja. Alta es 1. Baja es 0.</p>
+      <p>Entre medias queda una franja que el circuito evita, porque ahí no se sabe qué es. Mueve la tensión y míralo: son los umbrales de la lógica TTL de 5 V. Dentro de una CPU actual, un 1 es apenas un voltio.</p>
+      <p class="piensalo">Piénsalo como el agua de un grifo: con presión es un 1; casi cerrado, un 0. Al circuito solo le importa si hay presión o no.</p>
+      <div class="prueba" id="w-tension"></div>
+      <p class="pieza-nueva">En la torre: entran <b>la fuente de alimentación</b>, que convierte los 230 V del enchufe en 12, 5 y 3,3 V estables, y <b>la placa base</b>, que reparte esa tensión por planos de cobre internos. Junto al zócalo, sus reguladores bajan los 12 V a cerca de 1 V para la CPU.</p>
+    </section>
+
+    <section class="capitulo" id="c-transistor" data-nivel="Transistor" data-piezas="cpu">
+      <p class="num">0010</p>
+      <h2>Un interruptor sin manos</h2>
+      <p>Un transistor tiene tres terminales. Si el de control, la <em>puerta</em> (en inglés <em>gate</em>; nada que ver todavía con las puertas lógicas), recibe tensión, la corriente pasa entre los otros dos. Si no, se corta. Ese es el tipo N; el tipo P hace justo lo contrario, y los chips combinan los dos (CMOS).</p>
+      <p>Es un interruptor que se acciona con electricidad, así que un transistor puede encender a otro. Un procesador actual tiene miles de millones, varias decenas en los más grandes, y sus partes más finas, como la aleta (la lámina de silicio por la que pasa la corriente, rodeada por la puerta), miden solo unos pocos nanómetros.</p>
+      <p class="piensalo">Es un grifo que se abre con otro grifo: la tensión en la puerta abre el paso, y lo que sale puede abrir el siguiente.</p>
+      <div class="prueba" id="w-transistor"></div>
+      <p class="pieza-nueva">En la torre: <b>la CPU</b> encaja en su zócalo. Delante flota su silicio ampliado: bajo la tapa metálica hay miles de millones de transistores.</p>
+    </section>
+
+    <section class="capitulo" id="c-puertas" data-nivel="Puertas" data-piezas="">
+      <p class="num">0011</p>
+      <h2>Puertas lógicas</h2>
+      <p>Con unos pocos transistores bien colocados sale una <em>puerta</em>: un circuito que mira sus entradas y decide su salida con una regla fija.</p>
+      <p>NAND es especial. Solo con NAND se puede construir cualquier otra puerta y, con ellas, un ordenador entero. (La NOR también puede.)</p>
+      <p class="piensalo">Como una cerradura de dos llaves: la AND solo abre si giras las dos; la OR, con cualquiera de ellas.</p>
+      <div class="prueba" id="w-puertas"></div>
+      <p class="pieza-nueva">Dentro de la CPU: la zona rosa son millones de puertas como estas, cableadas entre sí.</p>
+    </section>
+
+    <section class="capitulo" id="c-sumador" data-nivel="Sumador" data-piezas="">
+      <p class="num">0100</p>
+      <h2>Sumar con puertas</h2>
+      <p>En binario se suma como en el colegio: 1 + 1 son 0 y me llevo 1. Para dos bits sueltos basta una XOR, que da la cifra, y una AND, que da la llevada: es un <em>semisumador</em>.</p>
+      <p>Pero cada columna también tiene que sumar la llevada que le llega de la anterior. Con dos XOR, dos AND y una OR sale un <em>sumador completo</em>. Encadena cuatro, la llevada de cada uno entra en el siguiente, y sumas números del 0 al 15. Toca los bits.</p>
+      <p class="piensalo">Es la suma de lápiz y papel, columna a columna, pasando a la de al lado lo que te llevas.</p>
+      <div class="prueba" id="w-sumador"></div>
+      <p class="pieza-nueva">Dentro de la CPU: los sumadores, en el corazón de la ALU.</p>
+    </section>
+
+    <section class="capitulo" id="c-alu" data-nivel="ALU" data-piezas="">
+      <p class="num">0101</p>
+      <h2>La calculadora del chip</h2>
+      <p>La ALU, unidad aritmético-lógica, junta el sumador con otras operaciones, y una señal elige cuál sale. Para restar, suma el <em>complemento a dos</em> del segundo número: invierte sus bits y súmale uno.</p>
+      <p>También avisa con señales sueltas, las <em>banderas</em>: si el resultado es cero o si sobró una llevada. Al restar, la ALU suma el número negado, así que ahí la llevada significa justo lo contrario: que no hizo falta pedir prestado.</p>
+      <p class="piensalo">Es la calculadora del procesador: le das dos números y pulsas un botón (sumar, restar, AND, OR) y te devuelve el resultado.</p>
+      <div class="prueba" id="w-alu"></div>
+      <p class="pieza-nueva">Dentro de la CPU: <b>la ALU</b>, que envuelve a los sumadores.</p>
+    </section>
+
+    <section class="capitulo" id="c-biestable" data-nivel="Biestable" data-piezas="">
+      <p class="num">0110</p>
+      <h2>Recordar</h2>
+      <p>Hasta aquí todo olvida: si cambian las entradas, cambia la salida. Pero si la salida de dos puertas vuelve a entrar en la otra, el circuito se sostiene solo. Es un <em>biestable</em>.</p>
+      <p>Con una señal de guardar decides cuándo copia el dato y cuándo lo conserva. Ocho juntos forman un <em>registro</em>: un byte que se recuerda.</p>
+      <p class="piensalo">Como el interruptor de la luz, no como un timbre: se queda donde lo dejaste aunque sueltes el dedo.</p>
+      <div class="prueba" id="w-biestable"></div>
+      <p class="pieza-nueva">Dentro de la CPU: <b>los registros</b>, la memoria más rápida que existe. A es el acumulador; PC e IR los usará la CPU.</p>
+    </section>
+
+    <section class="capitulo" id="c-reloj" data-nivel="Reloj" data-piezas="disipador">
+      <p class="num">0111</p>
+      <h2>El reloj</h2>
+      <p>Si cada parte fuera a su ritmo, los resultados se pisarían. Un oscilador marca tics. Dos cerrojos en cadena (maestro y esclavo), uno abierto y otro cerrado en cada mitad del tic, forman un <em>flip-flop</em>: guarda solo en el instante de subida. Así todos los registros guardan a la vez.</p>
+      <p>Tu procesador da varios miles de millones de tics por segundo: un cristal de la placa vibra a unas decenas de MHz, de ahí sale un reloj base de 100 MHz y la CPU lo multiplica hasta unos 4 o 5 GHz. Este va despacio para que lo veas: en cada tic, el registro guarda lo que le da el sumador, que es su propio valor más uno.</p>
+      <p class="piensalo">El reloj es el director de orquesta: nadie toca hasta que baja la batuta, y entonces todos a la vez.</p>
+      <div class="prueba" id="w-reloj"></div>
+      <p class="pieza-nueva">En la torre: el reloj de la placa es un cristal de cuarzo que vibra. La CPU multiplica su ritmo hasta miles de millones de tics, y cada tic calienta: por eso entra ahora <b>el disipador</b> con su ventilador.</p>
+    </section>
+
+    <section class="capitulo" id="c-memoria" data-nivel="Memoria" data-piezas="ram">
+      <p class="num">1000</p>
+      <h2>La memoria</h2>
+      <p>La RAM son muchísimas casillas en fila, cada una con su número: su <em>dirección</em>. En una RAM real cada bit es un condensador diminuto; aquí basta con ver las casillas. Un decodificador convierte ese número en una sola línea encendida, y solo esa casilla responde.</p>
+      <p>Nuestra máquina tiene 32 casillas de un byte. Las ocho últimas, de la 24 a la 31, son especiales: lo que guardes ahí acabará en la pantalla.</p>
+      <p class="piensalo">Unas taquillas numeradas: con el número abres una sola y lees o cambias lo que guarda.</p>
+      <div class="prueba" id="w-memoria"></div>
+      <p class="pieza-nueva">En la torre: <b>dos módulos de RAM</b> entran en sus ranuras. Las pistas entre la CPU y la RAM son el bus. Uno real tiene 64 hilos de datos; en la torre se iluminan 8, los de nuestra máquina, cuando viajan datos.</p>
+    </section>
+
+    <section class="capitulo" id="c-instrucciones" data-nivel="Instrucciones" data-piezas="">
+      <p class="num">1001</p>
+      <h2>Órdenes hechas de bits</h2>
+      <p>Un programa son bytes en la memoria, igual que los datos. Lo que cambia es cómo se leen: nuestra CPU toma los tres primeros bits como la orden y los cinco siguientes como un número o una casilla.</p>
+      <p>Con muy pocas órdenes así, y memoria de sobra, se puede calcular en principio cualquier cosa calculable; nuestra máquina, con 32 casillas, se queda en juguete. Compón un byte y mira qué significa.</p>
+      <p class="piensalo">Un programa es una receta: pasos cortos que se siguen en orden, sin pensar.</p>
+      <div class="prueba" id="w-instrucciones"></div>
+      <p class="pieza-nueva">Dentro de la CPU: la zona verde es <b>la unidad de control</b> con su decodificador.</p>
+    </section>
+
+    <section class="capitulo" id="c-cpu" data-nivel="CPU" data-piezas="">
+      <p class="num">1010</p>
+      <h2>La CPU da vueltas</h2>
+      <p>La unidad de control no calcula: dirige. En cada vuelta <em>busca</em> la instrucción de la casilla que marca el contador de programa (PC), la <em>decodifica</em> y la <em>ejecuta</em> activando las piezas que hagan falta. Y vuelta a empezar.</p>
+      <p>Este programa suma 2 y 3 y guarda el resultado en la casilla 7. Avanza fase a fase y sigue el recorrido en la placa.</p>
+      <p class="piensalo">La CPU es el cocinero: lee la receta, va a la despensa (la RAM), cocina en la encimera (la ALU) y apunta en un pósit (los registros).</p>
+      <div class="prueba" id="w-cpu"></div>
+      <p class="pieza-nueva">En la torre: mira las pistas entre la CPU y la RAM. Cada vez que se lee o se escribe una casilla, sus ocho bits viajan por ellas.</p>
+    </section>
+
+    <section class="capitulo" id="c-compilador" data-nivel="Compilador" data-piezas="ssd hdd teclado raton">
+      <p class="num">1011</p>
+      <h2>De tu idioma al suyo</h2>
+      <p>Nadie escribe bytes a mano. Escribes en un lenguaje legible, el <em>compilador</em> lo traduce a instrucciones y el <em>ensamblador</em> convierte cada una en su byte.</p>
+      <p>Luego el sistema operativo, que también es un programa, carga esos bytes en la memoria y pone el PC en la primera casilla. Este programa dibuja un corazón.</p>
+      <p class="piensalo">Un traductor: tú escribes en un idioma cómodo y él lo pasa al único que entiende la máquina.</p>
+      <div class="prueba" id="w-compilador"></div>
+      <p class="pieza-nueva">En la torre: <b>el SSD</b> y <b>el disco duro</b>. Ahí viven los programas y tus archivos cuando la máquina está apagada; el sistema operativo los copia a la RAM para ejecutarlos. Y en la mesa, <b>el teclado y el ratón</b>: con ellos escribes el programa.</p>
+    </section>
+
+    <section class="capitulo" id="c-pantalla" data-nivel="Pantalla" data-piezas="grafica monitor">
+      <p class="num">1100</p>
+      <h2>Bits que se ven</h2>
+      <p>El controlador de vídeo lee una zona de memoria una y otra vez y la convierte en luz. En un PC con tarjeta gráfica, esa memoria está en la propia tarjeta y viaja al monitor por el cable, decenas de veces por segundo. En nuestra máquina, cada bit de las casillas 24 a 31 es un píxel.</p>
+      <p>Dibuja y mira cómo cambian los bytes. Una pantalla real tiene millones de píxeles con tres colores cada uno, pero funciona igual.</p>
+      <p class="piensalo">Un mosaico de luces: cada bit decide si su tesela se enciende o no.</p>
+      <div class="prueba" id="w-pantalla"></div>
+      <p class="pieza-nueva">En la torre: <b>la tarjeta gráfica</b> y <b>el monitor</b>. Ya están todas las piezas que trabajan; solo falta cerrar la caja con el cristal.</p>
+    </section>
+
+    <section class="capitulo montaje" id="c-montaje" data-nivel="Montaje" data-piezas="">
+      <div class="montaje-fijo">
+        <p class="num">1101</p>
+        <h2>Todo junto</h2>
+        <p>Ya conoces cada pieza por dentro. Sigue bajando y mira cómo encajan en el mismo orden en que se monta un ordenador de verdad.</p>
+        <ol class="pasos-montaje" id="pasosMontaje">
+          <li data-pieza="placabase">La placa base se atornilla a la caja.</li>
+          <li data-pieza="fuente">La fuente, abajo, con sus cables a la placa.</li>
+          <li data-pieza="cpu">La CPU entra en su zócalo y la palanca la sujeta.</li>
+          <li data-pieza="disipador">El disipador, con pasta térmica, encima de la CPU.</li>
+          <li data-pieza="ram">La RAM encaja en sus ranuras hasta oír el clic.</li>
+          <li data-pieza="ssd">El SSD, plano sobre la placa, con un tornillo.</li>
+          <li data-pieza="hdd">El disco duro, en su bahía, con los cables de datos y corriente.</li>
+          <li data-pieza="grafica">La gráfica, en la ranura larga junto a la CPU.</li>
+          <li data-pieza="monitor">El monitor, con su cable a la gráfica.</li>
+          <li data-pieza="teclado">El teclado, para escribir.</li>
+          <li data-pieza="raton">El ratón, para señalar.</li>
+          <li data-pieza="cristal">Y el cristal cierra la caja.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="capitulo final" id="c-encender" data-nivel="Encendido" data-piezas="cristal">
+      <p class="num">1110</p>
+      <h2>Enciéndela</h2>
+      <p>Ya tienes todas las piezas. Pulsa y mira cómo el programa recorre la máquina: de la memoria a la unidad de control, de ahí a los registros, y de vuelta a la memoria de vídeo.</p>
+      <div class="prueba" id="w-encender"></div>
+      <div class="invitacion">
+        <p>Ahora ábrela. Gira el ordenador, pulsa cualquier pieza y mira cómo funciona por dentro.</p>
+        <button class="accion grande" type="button" id="explorarFinal">Explorar el ordenador</button>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="cierre">
+  <h2>Todo lo que has visto, en una línea</h2>
+  <ol class="escalera" id="escalera"></ol>
+  <p>Lo que estás leyendo ahora mismo pasa por esa misma escalera, unos miles de millones de veces por segundo.</p>
+</footer>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script src="cpu.js?v=6"></script>
+<script src="widgets.js?v=6"></script>
+<script type="module" src="torre3d.js?v=6"></script>
+<script type="module" src="app.js?v=6"></script>
+</body>
+</html>
