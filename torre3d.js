@@ -9,7 +9,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const { bin, VIDEO } = window.Juguete;
 const FONDO = 0xe8ebf0;
@@ -20,6 +19,10 @@ let renderer, scene, camera, composer, contenedor, etiqueta, sonda;
 const piezas = {};
 const ventiladores = [];
 const trazasBus = [];
+const desvanecibles = new Set();
+let sombraPar = false, sombraPend = false, recorte = 0, ajustarLienzo = null, aoFinal = false, ultimaAccion = 0, sombraSucia = true, piezasMoviendo = true;
+const accion = () => { ultimaAccion = performance.now(); despertar(300); };
+let primerDibujo = false, t0Render = 0;
 let cambioCtrl = 0, aoPase = null, quietoDesde = 0, calidad = 0, lentoMs = 0, rapidoMs = 0, ratioBase = 1.6;
 let enMontaje = false, movil = false, vistaSigue = null, cambioSigue = 0, pasoAct = 0, bloom, pulsoBloom = 0, dtUlt = 0.016, palancaPivote, giroAct = 0, impulsoHasta = 0, arranqueT0 = 0, vistaId = 'inicio', orbita = 0, progreso = 0, reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pestanas = [];
@@ -37,21 +40,32 @@ const raton = new THREE.Vector2();
 const tmp = new THREE.Vector3();
 
 // ---------- Utilidades ----------
+// Las cajas iguales comparten geometría: menos memoria y menos trabajo al subirlas a la tarjeta
+const geoCajas = new Map();
 function caja(w, h, d, mat, r = 0.05) {
-  const g = r > 0 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, Math.min(w, h, d) / 2.2)) : new THREE.BoxGeometry(w, h, d);
+  const rr = r > 0 ? Math.min(r, Math.min(w, h, d) / 2.2) : 0;
+  const clave = [w, h, d, rr].map((v) => +v.toFixed(4)).join('|');
+  let g = geoCajas.get(clave);
+  if (!g) { g = rr > 0 ? new RoundedBoxGeometry(w, h, d, 2, rr) : new THREE.BoxGeometry(w, h, d); geoCajas.set(clave, g); }
   const m = new THREE.Mesh(g, mat);
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
 function en(obj, x, y, z) { obj.position.set(x, y, z); return obj; }
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
-function texDe(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function texDe(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function ruido(ctx, w, h, a) {
   const img = ctx.getImageData(0, 0, w, h);
   for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * a; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
   ctx.putImageData(img, 0, 0);
 }
-function rotulo(lineas, w, h, { fondo = null, color = 'rgba(215,215,208,.85)', peso = 500 } = {}) {
+const rotulos = new Map();
+function rotulo(lineas, w, h, opts = {}) {
+  const clave = JSON.stringify([lineas, w, h, opts]);
+  if (!rotulos.has(clave)) rotulos.set(clave, rotuloNuevo(lineas, w, h, opts));
+  return rotulos.get(clave);
+}
+function rotuloNuevo(lineas, w, h, { fondo = null, color = 'rgba(215,215,208,.85)', peso = 500 } = {}) {
   const k = 64;
   const [c, x] = canvas(Math.round(w * k), Math.round(h * k));
   if (fondo) { x.fillStyle = fondo; x.fillRect(0, 0, c.width, c.height); }
@@ -67,7 +81,7 @@ function rotulo(lineas, w, h, { fondo = null, color = 'rgba(215,215,208,.85)', p
   return texDe(c);
 }
 function calcomania(lineas, w, h, opts) {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: rotulo(lineas, w, h, opts), transparent: !opts?.fondo, roughness: 0.55 }));
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: rotulo(lineas, w, h, opts), alphaTest: opts?.fondo ? 0 : 0.05, alphaToCoverage: !opts?.fondo, roughness: 0.55 }));
   return p;
 }
 
@@ -77,31 +91,30 @@ function materiales(texturas) {
   M = {
     chapa: new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: 0.42, metalness: 0.75 }),
     chapaMate: new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.75, metalness: 0.4 }),
-    aluminio: new THREE.MeshPhysicalMaterial({ color: 0xbfc3c9, roughness: 0.3, metalness: 1, map: texturas.cepillado }),
-    aluminioOscuro: new THREE.MeshPhysicalMaterial({ color: 0x3a3d44, roughness: 0.33, metalness: 1, map: texturas.cepillado }),
+    aluminio: new THREE.MeshStandardMaterial({ color: 0xbfc3c9, roughness: 0.3, metalness: 1, map: texturas.cepillado }),
+    aluminioOscuro: new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.33, metalness: 1, map: texturas.cepillado }),
     cobre: new THREE.MeshStandardMaterial({ color: 0xd9895a, roughness: 0.25, metalness: 1 }),
     niquel: new THREE.MeshStandardMaterial({ color: 0xd3d5d8, roughness: 0.18, metalness: 1 }),
     oro: new THREE.MeshStandardMaterial({ color: 0xe5b45e, roughness: 0.2, metalness: 1 }),
     plastico: new THREE.MeshStandardMaterial({ color: 0x0f0f11, roughness: 0.62, metalness: 0 }),
     plasticoGris: new THREE.MeshStandardMaterial({ color: 0x2b2d33, roughness: 0.55, metalness: 0 }),
     epoxi: new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 }),
-    sustrato: new THREE.MeshPhysicalMaterial({ color: 0x1f5a3a, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.35 }),
-    pcbNegro: new THREE.MeshPhysicalMaterial({ color: 0x0e1211, roughness: 0.55, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.35 }),
+    sustrato: new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 0.5 }),
+    pcbNegro: new THREE.MeshStandardMaterial({ color: 0x0e1211, roughness: 0.55, metalness: 0.1 }),
     canto: new THREE.MeshStandardMaterial({ color: 0x8e8a63, roughness: 0.8 }),
-    cristal: new THREE.MeshPhysicalMaterial({ color: 0x9aa4b0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.08, specularIntensity: 0.3, envMapIntensity: 0.2, depthWrite: false }),
+    cristal: new THREE.MeshStandardMaterial({ color: 0x9aa4b0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.08, envMapIntensity: 0.2, depthWrite: false }),
     malla: new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.6, metalness: 0.6, map: texturas.malla, alphaMap: texturas.mallaAlfa, transparent: true }),
-    cable: new THREE.MeshPhysicalMaterial({ color: 0x111113, roughness: 0.7, map: texturas.trenzado, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0x6a7080 }),
+    cable: new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.7, map: texturas.trenzado }),
     pegatina: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
-    madera: new THREE.MeshStandardMaterial({ map: texturas.madera, roughness: 0.55, metalness: 0 }),
     // Color por función: así se distinguen las piezas dentro de la caja
-    cableAtx: new THREE.MeshPhysicalMaterial({ color: 0xe9e6df, roughness: 0.6, map: texturas.trenzadoClaro, sheen: 0.5, sheenRoughness: 0.5, sheenColor: 0xffffff }),
-    cableCpu: new THREE.MeshPhysicalMaterial({ color: 0xc8323a, roughness: 0.55, map: texturas.trenzadoClaro, sheen: 0.5, sheenRoughness: 0.5, sheenColor: 0xff9a9a }),
-    cableVideo: new THREE.MeshPhysicalMaterial({ color: 0x3f6fb0, roughness: 0.5, map: texturas.trenzadoClaro, sheen: 0.4, sheenRoughness: 0.5, sheenColor: 0x9cc0ff }),
-    aletas: new THREE.MeshPhysicalMaterial({ color: 0xe4e8ee, roughness: 0.2, metalness: 1, map: texturas.cepillado }),
-    anodizadoRam: new THREE.MeshPhysicalMaterial({ color: 0x2f5d96, roughness: 0.32, metalness: 0.9, map: texturas.cepillado }),
-    carcasaGpu: new THREE.MeshPhysicalMaterial({ color: 0x80868f, roughness: 0.34, metalness: 0.85, map: texturas.cepillado }),
-    cableDatos: new THREE.MeshPhysicalMaterial({ color: 0x2aa58a, roughness: 0.45, sheen: 0.3, sheenColor: 0x9af0d8 }),
-    pcbSsd: new THREE.MeshPhysicalMaterial({ color: 0x1d6a46, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.35 }),
+    cableAtx: new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.6, map: texturas.trenzadoClaro }),
+    cableCpu: new THREE.MeshStandardMaterial({ color: 0xc8323a, roughness: 0.55, map: texturas.trenzadoClaro }),
+    cableVideo: new THREE.MeshStandardMaterial({ color: 0x3f6fb0, roughness: 0.5, map: texturas.trenzadoClaro }),
+    aletas: new THREE.MeshStandardMaterial({ color: 0xe4e8ee, roughness: 0.2, metalness: 1, map: texturas.cepillado }),
+    anodizadoRam: new THREE.MeshStandardMaterial({ color: 0x2f5d96, roughness: 0.32, metalness: 0.9, map: texturas.cepillado }),
+    carcasaGpu: new THREE.MeshStandardMaterial({ color: 0x80868f, roughness: 0.34, metalness: 0.85, map: texturas.cepillado }),
+    cableDatos: new THREE.MeshStandardMaterial({ color: 0x2aa58a, roughness: 0.45 }),
+    pcbSsd: new THREE.MeshStandardMaterial({ color: 0x1d6a46, roughness: 0.5 }),
     ventiladorCpu: new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: 0.5, metalness: 0.1 }),
   };
 }
@@ -131,20 +144,7 @@ function texturasBase() {
   x.strokeStyle = '#9a9a9a'; x.lineWidth = 2.5;
   for (let i = -64; i < 64; i += 8) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); x.beginPath(); x.moveTo(i + 64, 0); x.lineTo(i, 64); x.stroke(); }
   const trenzadoClaro = texDe(c); trenzadoClaro.wrapS = trenzadoClaro.wrapT = THREE.RepeatWrapping; trenzadoClaro.repeat.set(30, 1);
-  // Madera de nogal
-  [c, x] = canvas(1024, 1024);
-  x.fillStyle = '#3a2618'; x.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 260; i++) {
-    const y0 = Math.random() * 1024, a = 2 + Math.random() * 10;
-    x.strokeStyle = `rgba(${Math.random() < 0.5 ? '20,10,5' : '120,80,50'},${0.05 + Math.random() * 0.12})`;
-    x.lineWidth = 1 + Math.random() * 4;
-    x.beginPath(); x.moveTo(0, y0);
-    for (let k = 0; k <= 1024; k += 32) x.lineTo(k, y0 + Math.sin(k / 160 + i) * a);
-    x.stroke();
-  }
-  ruido(x, 1024, 1024, 10);
-  const madera = texDe(c); madera.wrapS = madera.wrapT = THREE.RepeatWrapping; madera.repeat.set(3, 3);
-  return { cepillado, malla, mallaAlfa, trenzado, trenzadoClaro, madera };
+  return { cepillado, malla, mallaAlfa, trenzado, trenzadoClaro };
 }
 
 // ---------- Placa base ----------
@@ -199,7 +199,12 @@ async function texturaPlacaBase() {
   x.font = '600 26px "IBM Plex Mono", monospace'; x.fillText('DEL ELECTRÓN AL PÍXEL', cx(1.5), cy(14.6));
   x.font = '400 16px "IBM Plex Mono", monospace'; x.fillText('placa base · rev A · 2026', cx(1.5), cy(13.8));
   ruido(x, W, H, 6);
-  return { map: texDe(c), bump: texDe(cb, false), mr: texDe(cm, false) };
+  // El relieve va en el canal rojo de la textura de rugosidad/metal (que usa verde y azul): una textura menos
+  const im = m.getImageData(0, 0, W, H), ib = b.getImageData(0, 0, W, H);
+  for (let i = 0; i < im.data.length; i += 4) im.data[i] = ib.data[i];
+  m.putImageData(im, 0, 0);
+  const mr = texDe(cm, false);
+  return { map: texDe(c), bump: mr, mr };
 }
 
 function cilindroFlat(r, h, mat, seg = 24) {
@@ -319,7 +324,11 @@ const REGIONES = {
   cache: { x: 0, y: -2.9, w: 7.6, h: 1.9, tipo: 'memoria', nombre: 'Memoria caché' },
 };
 
+let silicioCache = null;
 function texturaSilicio() {
+  return (silicioCache ||= texturaSilicioNueva());
+}
+function texturaSilicioNueva() {
   const N = 1024, k = N / 8;
   const [c, x] = canvas(N, N);
   const g = x.createLinearGradient(0, 0, N, N);
@@ -397,8 +406,9 @@ function ventilador(diam, grosor = 2.5, color = M.plastico) {
   pegat.position.z = grosor * 0.41; rotor.add(pegat);
   const pala = new THREE.BoxGeometry(diam * 0.3, diam * 0.16, 0.12);
   pala.translate(diam * 0.31, 0, 0);
+  const matPala = new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.45, metalness: 0.1 });
   for (let i = 0; i < 7; i++) {
-    const p = new THREE.Mesh(pala, new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.45, metalness: 0.1, transparent: true, opacity: 0.95 }));
+    const p = new THREE.Mesh(pala, matPala);
     p.rotation.z = (i / 7) * Math.PI * 2; p.rotation.x = 0.45; p.castShadow = true;
     rotor.add(p);
   }
@@ -500,13 +510,15 @@ function montar(tex) {
     g.add(tubo);
   }
   const matAleta = M.aletas.clone(); matAleta.transparent = true;
+  matAleta.userData.pila = true; // 46 capas: en rayos X se apilarían hasta formar una neblina, así que se ocultan
+  const aletas = [];
   for (let i = 0; i < 46; i++) {
-    const aleta = caja(5.2, 12.5, 0.06, matAleta, 0); g.add(en(aleta, 13.6, 35, -5.2 + i * 0.26));
+    const aleta = caja(5.2, 12.5, 0.06, matAleta, 0); g.add(en(aleta, 13.6, 35, -5.2 + i * 0.26)); aletas.push(aleta);
   }
   const matTapaDis = M.niquel.clone(); matTapaDis.transparent = true;
   const tapaDis = caja(5.4, 12.7, 0.3, matTapaDis, 0.1); g.add(en(tapaDis, 13.6, 35, 6.9));
   const vcpu = ventilador(12, 2.5, M.ventiladorCpu); vcpu.rotation.y = Math.PI / 2; g.add(en(vcpu, 9.7, 35, 0.8));
-  piezas.disipador.ref = { matAleta, matTapaDis, vcpu };
+  piezas.disipador.ref = { matAleta, matTapaDis, vcpu, aletas };
 
   // RAM
   g = pieza('ram', 'Memoria RAM: 2 módulos', 'memoria', [6.3, 42.3, -4.6], [0, 0, 10]);
@@ -638,7 +650,7 @@ function montar(tex) {
     const [cvT, xT] = canvas(1024, 320), celda = 64;
     xT.textAlign = 'center'; xT.textBaseline = 'middle'; xT.fillStyle = '#e8eaee';
     const capas = new THREE.Group(), inters = new THREE.Group(), letras = new THREE.Group(); tec.add(inters, capas, letras);
-    const matLetras = new THREE.MeshBasicMaterial({ map: texDe(cvT), transparent: true, depthWrite: false });
+    const matLetras = new THREE.MeshBasicMaterial({ map: texDe(cvT), alphaTest: 0.05, alphaToCoverage: true });
     let n = 0;
     filas.forEach((fila, f) => {
       const anchos = f === 4 ? [3, 3, 16.2, 3, 3] : fila.map(() => 34.4 / fila.length);
@@ -724,7 +736,7 @@ function montar(tex) {
     });
     const encoder = caja(0.5, 0.55, 0.5, M.plasticoGris, 0.05); rat.add(en(encoder, 0.45, 0.93, -1.3));
     const sensor = caja(0.9, 0.35, 0.9, M.plastico, 0.05); rat.add(en(sensor, 0, 0.82, 0.3));
-    const lente = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 24), new THREE.MeshPhysicalMaterial({ color: 0xbfe7ff, transmission: 0.6, roughness: 0.05, thickness: 0.2 })); lente.position.set(0, 0.55, 0.3); rat.add(lente);
+    const lente = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 24), new THREE.MeshStandardMaterial({ color: 0xbfe7ff, transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.1 })); lente.position.set(0, 0.55, 0.3); rat.add(lente);
     const mcuR = chipPlano(0.8, 0.8, ['MCU'], 0.1); mcuR.rotation.x = -Math.PI / 2; rat.add(en(mcuR, -0.6, 0.66, 1.1));
     const pila = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 1.9, 24), new THREE.MeshStandardMaterial({ color: 0x2f6fd6, roughness: 0.35, metalness: 0.3 })); pila.rotation.x = Math.PI / 2; pila.position.set(0.85, 0.98, 0.9); rat.add(pila);
     const luz = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.6, 24), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0, toneMapped: false })); luz.position.set(0, 0.25, 0.3); luz.rotation.x = Math.PI; rat.add(luz);
@@ -734,8 +746,13 @@ function montar(tex) {
 }
 
 // ---------- Pantalla del monitor ----------
+let firmaPantalla = '', barrido = null;
 function pintarPantalla(cpu) {
   const x = pantallaCtx, W = 1024, H = 576;
+  const tA0 = arranqueT0 ? performance.now() - arranqueT0 : 1e9;
+  const firma = tA0 < 3000 ? 'b' + Math.floor(tA0 / 300) + '.' + (Math.floor(tA0 / 400) % 2) : (encendida ? 'e' : 'a') + cpu.mem.slice(VIDEO).join(',');
+  if (firma === firmaPantalla) return;
+  firmaPantalla = firma;
   x.fillStyle = '#04030a'; x.fillRect(0, 0, W, H);
   const hay = cpu.mem.slice(VIDEO).some((v) => v);
   const lado = 52, x0 = (W - lado * 8) / 2, y0 = (H - lado * 8) / 2;
@@ -759,8 +776,9 @@ function pintarPantalla(cpu) {
     x.fillText('memoria de vídeo · casillas 24–31', 40, H - 36);
     for (let f = 0; f < 8; f++) { x.fillStyle = '#8f88b8'; x.fillText(bin(cpu.mem[VIDEO + f]), x0 + lado * 8 + 40, y0 + f * lado + lado * 0.62); }
   }
-  // líneas de barrido
-  x.fillStyle = 'rgba(255,255,255,.025)'; for (let i = 0; i < H; i += 4) x.fillRect(0, i, W, 1);
+  // líneas de barrido (un patrón hecho una sola vez)
+  if (!barrido) { const [cb, xb] = canvas(4, 4); xb.fillStyle = 'rgba(255,255,255,.025)'; xb.fillRect(0, 0, 4, 1); barrido = x.createPattern(cb, 'repeat'); }
+  x.fillStyle = barrido; x.fillRect(0, 0, W, H);
   pantallaTex.needsUpdate = true;
 }
 
@@ -782,8 +800,9 @@ function entornoEstudio() {
 }
 function fondoEstudio() {
   const [cv, x] = [document.createElement('canvas'), null];
-  cv.width = 1024; cv.height = 1024;
+  cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
+  c.scale(0.25, 0.25);
   const g = c.createRadialGradient(620, 430, 40, 560, 520, 820);
   g.addColorStop(0, '#f6f7f9'); g.addColorStop(0.45, '#e6e9ee'); g.addColorStop(1, '#b9bfc9');
   c.fillStyle = g; c.fillRect(0, 0, 1024, 1024);
@@ -792,31 +811,67 @@ function fondoEstudio() {
 }
 
 // ---------- Escena ----------
+// Calentamiento: la primera vez que se dibuja cada material, el driver compila su programa y sube sus texturas,
+// y eso puede congelar la página casi un segundo. Aquí se hace pieza a pieza, fuera de la vista y cediendo el
+// control al navegador entre una y otra, para que nada se atasque cuando la pieza aparezca de verdad.
+async function calentar() {
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const rt = new THREE.WebGLRenderTarget(16, 16, { samples: composer.renderTarget1.samples, type: THREE.HalfFloatType });
+  const CAPA = 7, camC = camera.clone(); camC.layers.set(CAPA);
+  scene.traverse((o) => { if (o.isLight) o.layers.enable(CAPA); }); // las luces cuentan para compilar la variante correcta
+  const grupos = [...Object.values(piezas).map((p) => p.grupo), chip, ...scene.children.filter((o) => !o.isLight)];
+  for (const g of grupos) {
+    const tocados = [];
+    g.traverse((o) => { tocados.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; o.layers.enable(CAPA); });
+    renderer.setRenderTarget(rt); renderer.render(scene, camC); renderer.setRenderTarget(null);
+    tocados.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; o.layers.disable(CAPA); });
+    await ceder();
+  }
+  // Los filtros del bloom, de uno en uno
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), esc = new THREE.Scene(); esc.add(quad);
+  const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial, bloom.copyMaterial].filter(Boolean)) {
+    quad.material = m; renderer.setRenderTarget(rt); renderer.render(esc, ortho); renderer.setRenderTarget(null);
+    await ceder();
+  }
+  rt.dispose(); quad.geometry.dispose();
+  bloom.enabled = true;
+  // La oclusión ambiental y los fantasmas de rayos X también, para que no haya tirón la primera vez
+  if (aoPase) { aoPase.enabled = true; composer.render(); aoPase.enabled = false; await ceder(); }
+  const fq = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), materialFantasma(M.chapa)), esf = new THREE.Scene(); esf.add(fq);
+  renderer.setRenderTarget(composer.renderTarget1); renderer.render(esf, camera); renderer.setRenderTarget(null);
+  despertar(300);
+  performance.mark('placa-caliente');
+}
+// Devuelve el control al navegador un momento: la página sigue respondiendo mientras se construye la escena
+const ceder = () => new Promise((r) => (window.scheduler && scheduler.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
 async function construir(cont) {
+  performance.mark('placa-inicio');
   contenedor = cont;
   movil = window.innerWidth <= 960;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // Sin antialias en el lienzo: el suavizado lo hace ya el posprocesado (MSAA), hacerlo dos veces solo gasta
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
   } catch (e) {
     cont.insertAdjacentHTML('beforeend', '<p class="sin-3d">Este navegador no puede mostrar el ordenador en 3D.</p>');
     return;
   }
   ratioBase = Math.min(window.devicePixelRatio, movil ? 1.25 : 1.6);
   renderer.setPixelRatio(ratioBase);
+  renderer.debug.checkShaderErrors = /[?&]debug/.test(location.search); // comprobarlos obliga a esperar a cada enlace
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.2;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Las sombras solo se recalculan cuando algo se mueve, no en cada fotograma
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
-  cont.prepend(renderer.domElement);
+  cont.prepend(renderer.domElement); performance.mark('t-renderer');
 
   scene = new THREE.Scene();
   scene.background = fondoEstudio();
-  scene.fog = new THREE.Fog(FONDO, 420, 900);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(entornoEstudio(), 0.02).texture;
-  scene.environmentIntensity = 1.1;
+  scene.environmentIntensity = 1.1; performance.mark('t-pmrem');
   scene.add(new THREE.HemisphereLight(0xeef0f6, 0x2a1e14, 0.35));
   camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 
@@ -828,22 +883,27 @@ async function construir(cont) {
   sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.03; sol.shadow.radius = 3;
   scene.add(sol);
   const contra = new THREE.DirectionalLight(0xb4c4ff, 0.5); contra.position.set(40, 30, -60); scene.add(contra);
-  RectAreaLightUniformsLib.init();
-  const tira = new THREE.RectAreaLight(0xfff1e0, 2.5, 30, 1.5); tira.position.set(5, 44, 0); tira.lookAt(5, 0, 0); scene.add(tira);
-  // Luz dentro de la caja, como la tira LED de una torre real, y un relleno cálido detrás de la placa
-  const interior = new THREE.RectAreaLight(0xfff4e8, 3.5, 20, 14); interior.position.set(10, 43.5, 0); interior.lookAt(10, 0, 0); scene.add(interior);
+  // Luz cenital dentro de la caja: un foco sin sombra hace el papel de los paneles LED (antes dos RectAreaLight,
+  // que encarecían todos los shaders con luz y cargaban 314 KB de tablas)
+  const cenital = new THREE.SpotLight(0xfff2e4, 1100, 70, 1.05, 0.8, 2); cenital.position.set(9, 44, 2); cenital.target.position.set(9, 10, 0); scene.add(cenital, cenital.target);
   const calida = new THREE.PointLight(0xffd2a0, 60, 40, 2); calida.position.set(10, 26, 6); scene.add(calida);
 
   try { await document.fonts.load('500 20px "IBM Plex Mono"'); } catch (e) { /* seguimos sin ella */ }
-  materiales(texturasBase());
-  const texPB = await texturaPlacaBase();
+  performance.mark('t-fuente');
+  performance.mark('t0'); materiales(texturasBase()); performance.mark('t-texturas');
+  await ceder();
+  const texPB = await texturaPlacaBase(); performance.mark('t-placa');
+  await ceder();
 
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.32 }));
   suelo.rotation.x = -Math.PI / 2; suelo.position.y = -1; suelo.receiveShadow = true; scene.add(suelo);
-  const caseG = chasis(); scene.add(caseG); scene.userData.chasis = caseG;
-  montar(texPB);
+  const caseG = chasis(); scene.add(caseG); scene.userData.chasis = caseG; performance.mark('t-chasis');
+  await ceder();
+  montar(texPB); performance.mark('t-montar');
+  await ceder();
   chip = silicioAmpliado(); scene.add(chip);
-  interiores();
+  interiores(); performance.mark('t-interiores');
+  await ceder();
 
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: movil ? 2 : 4, type: THREE.HalfFloatType }));
   composer.addPass(new RenderPass(scene, camera));
@@ -852,8 +912,10 @@ async function construir(cont) {
   ao.blendIntensity = 0.85;
   if (!movil) { composer.addPass(ao); aoPase = ao; }
   bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.4, 1.6);
+  { const tam = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => tam(Math.max(1, w >> 1), Math.max(1, h >> 1)); } // es todo desenfoque: a media resolución no se nota
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  if (location.search.includes('perfil')) composer.passes.forEach((ps) => { const o = ps.render.bind(ps); ps.render = (...a) => { const t = performance.now(); o(...a); (window.__perfil ||= []).push(ps.constructor.name + ' ' + Math.round(performance.now() - t)); }; });
 
   etiqueta = document.createElement('div');
   etiqueta.className = 'etiqueta3d';
@@ -862,13 +924,20 @@ async function construir(cont) {
   const ajustar = () => {
     const w = cont.clientWidth, h = cont.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    composer.setSize(w, h);
+    // En el viaje de escritorio, el 36 % izquierdo lo tapa la columna de texto: esos píxeles no se dibujan
+    recorte = !explorando && w > 960 ? Math.round(w * 0.36) : 0;
+    const wv = w - recorte;
+    renderer.setSize(wv, h, false);
+    composer.setSize(wv, h);
+    renderer.domElement.style.setProperty('left', recorte + 'px', 'important');
+    renderer.domElement.style.setProperty('width', wv + 'px', 'important');
     camera.aspect = w / h;
     camera.fov = w / h < 1 ? 42 : 30;
     encuadrar();
     despertar(400);
   };
+  ajustarLienzo = ajustar;
+  ['pointermove', 'scroll', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, () => { const ahora = performance.now(); if (ahora - ultimaAccion > 11000) despertar(300); ultimaAccion = ahora; }, { passive: true }));
   new ResizeObserver(ajustar).observe(cont);
   ajustar();
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) despertar(300); }).observe(cont);
@@ -878,14 +947,30 @@ async function construir(cont) {
     despertar(700);
   });
   pintarPantalla(window.cpu);
+  scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (m.transparent) desvanecibles.add(m); }); });
+  // Las piezas diminutas (tornillos, teclas, pistas, letras) no dejan una sombra que se aprecie: fuera del mapa de sombras
+  scene.updateMatrixWorld(true);
+  const esf = new THREE.Sphere(), escala = new THREE.Vector3();
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.castShadow) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    o.getWorldScale(escala);
+    if (o.geometry.boundingSphere.radius * Math.max(escala.x, escala.y, escala.z) < 0.9) o.castShadow = false;
+  });
+  performance.mark('placa-construida');
+
+  // El primer fotograma solo dibuja lo que se ve (la caja vacía) y sin bloom; el resto se prepara después, por tandas
+  bloom.enabled = false;
   renderer.setAnimationLoop(bucle);
   document.dispatchEvent(new Event('placa-lista'));
+  calentar();
 }
 
 function encuadrar() {
   const w = contenedor.clientWidth, h = contenedor.clientHeight;
   const d = w > 960 ? (explorando ? (abierta ? 0.14 : 0) : desplaza) : 0;
-  if (d) camera.setViewOffset(w, h, -w * d, 0, w, h); else camera.clearViewOffset();
+  // d corre el sujeto a la derecha; recorte quita del lienzo la franja que tapa el texto
+  if (d || recorte) camera.setViewOffset(w, h, -w * d + recorte, 0, w - recorte, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
 
@@ -897,14 +982,20 @@ function despertar(ms) { activoHasta = Math.max(activoHasta, performance.now() +
 let ultimoT = 0;
 // Calidad adaptativa: si el equipo no llega a ~45 fps baja la resolución interna; si sobra, la sube
 const NIVELES = [1, 0.8, 0.65, 0.5];
+const ventana = []; let cambioCalidad = 0;
 function adaptarCalidad(bruto) {
   if (bruto > 100) return;
-  if (bruto > 22) { lentoMs += bruto; rapidoMs = 0; } else if (bruto < 17.5) { rapidoMs += bruto; lentoMs = 0; }
+  if (bruto > 22) lentoMs += bruto; else if (bruto < 17.5) lentoMs = 0;
+  // Para volver a subir, la mediana de los últimos 90 fotogramas: un tirón suelto no la reinicia
+  ventana.push(bruto); if (ventana.length > 90) ventana.shift();
   let nuevo = calidad;
   if (lentoMs > 1000 && calidad < NIVELES.length - 1) nuevo++;
-  if (rapidoMs > 4000 && calidad > 0) nuevo--;
+  if (calidad > 0 && ventana.length === 90 && performance.now() - cambioCalidad > 3000) {
+    const med = [...ventana].sort((a, b) => a - b)[45];
+    if (med < 17.5) nuevo--;
+  }
   if (nuevo !== calidad) {
-    calidad = nuevo; lentoMs = rapidoMs = 0;
+    calidad = nuevo; lentoMs = rapidoMs = 0; ventana.length = 0; cambioCalidad = performance.now();
     const r = Math.max(0.75, ratioBase * NIVELES[calidad]);
     renderer.setPixelRatio(r); composer.setPixelRatio(r);
   }
@@ -914,8 +1005,15 @@ function bucle(t) {
   const dt = Math.min(0.05, bruto / 1000); ultimoT = t; dtUlt = dt;
   if (!visible || document.hidden) return;
   const animando = Object.values(piezas).some((p) => p.anim) || chip.userData.anim;
-  const abiertas = Object.values(piezas).some((p) => p.kObj > 0 || p.k > 0.0005 || (p.on && p.f !== undefined && Math.abs(p.f - (p.scroll ? 1 - suave(Math.min(1, progreso * 1.25)) : 0)) > 0.0005));
-  if (!animando && !latiendo && !encendida && !explorando && !abiertas && t > activoHasta && camPos.distanceTo(camPosDest) < 0.01 && camVel.lengthSq() < 1e-4 && !chip.userData.espera) return;
+  const abiertas = piezasMoviendo || Object.values(piezas).some((p) => p.kObj > 0 || p.k > 0.0005);
+  piezasMoviendo = false;
+  // Si nada cambia, no se dibuja: ni en el viaje ni en Explorar
+  if (!animando && !latiendo && giroAct <= 0.01 && !abiertas && !foco && t > activoHasta && camPos.distanceTo(camPosDest) < 0.01 && camVel.lengthSq() < 1e-4 && !chip.userData.espera) {
+    // Imagen quieta: un único fotograma final con oclusión ambiental, que es cara, y después nada
+    if (aoPase && !aoFinal) { aoFinal = true; aoPase.enabled = true; composer.render(); aoPase.enabled = false; }
+    return;
+  }
+  aoFinal = false;
 
   if (vistaId === 'c-montaje' && !explorando) {
     // En el montaje la cámara da media vuelta lenta con el scroll
@@ -925,7 +1023,8 @@ function bucle(t) {
     camPosDest.set(c[0] + Math.cos(a) * r, v[1] - progreso * 10, c[2] + Math.sin(a) * r);
     despertar(200);
   }
-  if (vistaId === 'inicio' && !explorando && !reducido) {
+  // La órbita de la portada se detiene si nadie toca nada en 12 s: deja de gastar mientras se lee
+  if (vistaId === 'inicio' && !explorando && !reducido && t - ultimaAccion < 12000) {
     orbita += dt * 0.08;
     const v = VISTAS.inicio[0], c = VISTAS.inicio[1];
     const dx = v[0] - c[0], dz = v[2] - c[2], r = Math.hypot(dx, dz), a0 = Math.atan2(dz, dx);
@@ -954,7 +1053,10 @@ function bucle(t) {
         // Las piezas cuyo turno aún no ha llegado esperan fuera de escena, no flotando junto a la torre
         p.grupo.visible = progreso > 0.04 + im * PASO_M - 0.05;
       }
+      const fAntes = p.f;
       p.f += (obj - p.f) * (reducido ? 1 : 1 - Math.exp(-dt * 10));
+      if (Math.abs(p.f - fAntes) > 1e-4) sombraSucia = true;
+      if (Math.abs(p.f - obj) > 0.0005) piezasMoviendo = true;
       if (Math.abs(p.f - obj) < 0.0005) p.f = obj;
       p.grupo.position.copy(p.desde).multiplyScalar(p.f * (enMontaje ? 2.2 : 1));
       p.grupo.position.y += Math.sin(p.f * Math.PI) * 1.2;
@@ -1018,8 +1120,11 @@ function bucle(t) {
   }
 
   // Ventiladores y reloj
-  const giro = reducido ? 0 : encendida ? 22 : latiendo ? 9 : t < impulsoHasta ? 14 : 0;
-  giroAct += (giro - giroAct) * Math.min(1, dt * 1.6);
+  // En Explorar los ventiladores se paran si nadie toca nada, para que la imagen pueda quedarse quieta y no gastar
+  const ocioso = explorando && !abierta && t - ultimaAccion > 4000;
+  const giro = reducido || ocioso ? 0 : encendida ? 22 : latiendo ? 9 : t < impulsoHasta ? 14 : 0;
+  giroAct += (giro - giroAct) * Math.min(1, dt * (giro < giroAct ? 4 : 1.6)); // al frenar, más deprisa
+  if (!giro && giroAct < 0.6) giroAct = 0;
   if (giroAct > 0.01) { ventiladores.forEach((v) => (v.userData.rotor.rotation.z += giroAct * dt)); despertar(100); }
   if (arranqueT0 && t - arranqueT0 < 3200) { pintarPantalla(window.cpu); despertar(100); }
   if (cristalCuarzo) cristalCuarzo.material = latiendo && Math.floor(t / 200) % 2 ? M.oro : M.niquel;
@@ -1032,19 +1137,31 @@ function bucle(t) {
       tmp.set(r.x, r.y + r.h / 2, 0.3); chip.localToWorld(tmp);
     } else tmp.copy(piezas[nueva].ancla).add(piezas[nueva].grupo.position);
     tmp.project(camera);
-    const x = (tmp.x * 0.5 + 0.5) * contenedor.clientWidth, y = (-tmp.y * 0.5 + 0.5) * contenedor.clientHeight;
+    const x = recorte + (tmp.x * 0.5 + 0.5) * (contenedor.clientWidth - recorte), y = (-tmp.y * 0.5 + 0.5) * contenedor.clientHeight;
     const dentro = tmp.z < 1 && x > 20 && x < contenedor.clientWidth - 20 && y > 20 && y < contenedor.clientHeight - 20;
-    etiqueta.style.transform = `translate(${x}px, ${y}px)`;
+    if (etiqueta._txt !== etiqueta.textContent) { etiqueta._txt = etiqueta.textContent; etiqueta._w = etiqueta.offsetWidth; }
+    const xe = Math.min(x, contenedor.clientWidth - (etiqueta._w || 0) - 12); // que no se salga por la derecha
+    etiqueta.style.transform = `translate(${xe}px, ${y}px)`;
     etiqueta.classList.toggle('visible', dentro);
   } else etiqueta.classList.remove('visible');
 
   // La oclusión ambiental (cara) solo cuando la imagen está quieta; las sombras, solo si algo se mueve
-  const enMovimiento = animando || abiertas || camVel.lengthSq() > 0.02 || (explorando && (foco || t - cambioCtrl < 150)) || (abierta && piezas[abierta].despiece) || enMontaje;
+  const enMovimiento = animando || abiertas || giroAct > 0.01 || latiendo || (vistaId === 'inicio' && !explorando && !reducido) || camVel.lengthSq() > 0.02 || (explorando && (foco || t - cambioCtrl < 150)) || (abierta && piezas[abierta].despiece) || enMontaje;
   if (enMovimiento) quietoDesde = t;
-  if (aoPase) { const quieto = t - quietoDesde > 220; if (quieto && !aoPase.enabled) despertar(60); aoPase.enabled = quieto; }
-  if (animando || abiertas || (abierta && piezas[abierta].despiece) || enMontaje) renderer.shadowMap.needsUpdate = true;
+  if (aoPase) aoPase.enabled = false;
+  // El mapa de sombras solo se rehace si alguna pieza ha cambiado de sitio (no por giros internos)
+  // Mientras dura un movimiento, la sombra se rehace en un fotograma de cada dos (un fotograma de retraso no se ve);
+  // al acabar, siempre una última vez para que quede exacta
+  const moviendo = animando || sombraSucia || (abierta && piezas[abierta].despiece);
+  if (moviendo) { sombraPar = !sombraPar; if (sombraPar) { renderer.shadowMap.needsUpdate = true; sombraPend = false; } else sombraPend = true; }
+  else if (sombraPend) { renderer.shadowMap.needsUpdate = true; sombraPend = false; }
+  sombraSucia = false;
   adaptarCalidad(bruto);
+  // Lo que está a opacidad 0 no se dibuja (WebGL lo pintaría igual, píxel a píxel)
+  for (const m of desvanecibles) m.visible = m.opacity > 0.003;
+  if (!primerDibujo) t0Render = performance.now();
   composer.render();
+  if (!primerDibujo) { primerDibujo = true; performance.mark('primer-fotograma'); performance.measure('primer-render', { start: t0Render }); }
 }
 
 // ---------- API para el relato ----------
@@ -1218,7 +1335,7 @@ function salirExplorar() {
   explorar(false);
   camPos.copy(camera.position); camTarget.copy(controles.target);
 }
-window.Placa = { _escena: () => ({ scene, piezas, THREE, camera, controles, mirar(pos, obj) { foco = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...obj) }; despertar(3000); } }), tension, montaje, montajeCompleto, _depurar: () => ({ cam: camera.position.toArray().map((v) => +v.toFixed(1)), obj: controles && controles.target.toArray().map((v) => +v.toFixed(1)), chip: chip.position.toArray(), escala: chip.scale.x, vis: chip.visible }), primerBit, arrancar, progreso: ponerProgreso, construir, mostrar, render, latir, chispa() {}, enfocar, ponerSonda, encender, explorar, salirExplorar, abrirPieza, alternarPieza: (id) => abrirPieza(id === abierta ? null : id), piezaAbierta: () => abierta, total: () => Object.keys(piezas).length };
+window.Placa = { _escena: () => ({ scene, piezas, THREE, camera, controles, renderer, composer, mirar(pos, obj) { foco = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...obj) }; despertar(3000); } }), tension, montaje, montajeCompleto, _depurar: () => ({ cam: camera.position.toArray().map((v) => +v.toFixed(1)), obj: controles && controles.target.toArray().map((v) => +v.toFixed(1)), chip: chip.position.toArray(), escala: chip.scale.x, vis: chip.visible }), primerBit, arrancar, progreso: ponerProgreso, construir, mostrar, render, latir, chispa() {}, enfocar, ponerSonda, encender, explorar, salirExplorar, abrirPieza, alternarPieza: (id) => abrirPieza(id === abierta ? null : id), piezaAbierta: () => abierta, total: () => Object.keys(piezas).length };
 
 // =====================================================================
 // Explorar: el ordenador entero, cada pieza se puede abrir por dentro
@@ -1379,7 +1496,9 @@ function interiores() {
     g.add(calor, aire); g.visible = false; p.grupo.add(g); p.interior = g;
     p.abrir = (k, t) => {
       p.ref.vcpu.position.x = 9.7 - k * 8;
-      p.ref.matAleta.opacity = 1 - k * 0.78; p.ref.matTapaDis.opacity = 1 - k * 0.7;
+      p.ref.matAleta.opacity = 1 - k * 0.72; p.ref.matTapaDis.opacity = 1 - k * 0.7;
+      // Abierto, basta una aleta de cada tres para leer la pila: 46 capas translúcidas a pantalla completa pesan mucho
+      p.ref.aletas.forEach((a, i) => (a.visible = k < 0.35 || i % 3 === 0));
       g.visible = k > 0.02;
       const pc = calor.geometry.attributes.position, pa = aire.geometry.attributes.position;
       for (let i = 0; i < pc.count; i++) { const u = (calor.userData.fase[i] + t / 2600) % 1; pc.setXYZ(i, 11.8 + (i % 4) * 0.8, 35 + Math.sin(i) * 0.15, Z0 + 1 + u * 15); }
@@ -1547,6 +1666,7 @@ function irA(clave) {
     // Encuadre según el tamaño real de la pieza, con margen para el despiece
     const rf = piezas[clave].ref || {}, nucleo = rf.gpu || rf.hdd || piezas[clave].grupo; // sin los cables largos
     const b = new THREE.Box3().setFromObject(nucleo), c = b.getCenter(new THREE.Vector3());
+    if (piezas[clave].extra) c.sub(piezas[clave].extra); // encuadre en reposo, aunque otra pieza la tenga apartada
     const r = b.getSize(new THREE.Vector3()).length() * 0.5;
     const mesa = { grafica: [-0.1, 0.95, 1, 0.9], ram: [0.12, 0.2, 1, 1.5], hdd: [0.15, 1.1, 1, 0.85], teclado: [-0.1, 1.2, 1, 0.75], raton: [0.1, 1.5, 1, 1] }[clave];
     const dist = Math.max(mesa ? (clave === "raton" ? 19 : 14) : 20, (r / Math.tan((camera.fov * Math.PI) / 360)) * (mesa ? mesa[3] : 1.2));
@@ -1561,18 +1681,36 @@ function irA(clave) {
   despertar(2500);
 }
 
-// Rayos X: al abrir una pieza, las demás se vuelven casi transparentes
+// Rayos X: al abrir una pieza, las demás se vuelven casi transparentes.
+// El fantasma es un material barato (Lambert) y compartido por cada material original: a 7 % de opacidad
+// no se aprecian reflejos ni rugosidad, y así el coste por píxel cae mucho.
+const fantasmas = new Map();
+function materialFantasma(m0) {
+  if (fantasmas.has(m0)) return fantasmas.get(m0);
+  // Todos los fantasmas usan el mismo programa: Lambert con textura (blanca si la pieza no tiene); recibe luz y no se ve como neblina blanca
+  const m = (m0.isMesh || m0.isMaterial) && !m0.isPointsMaterial && !m0.isLineBasicMaterial
+    ? new THREE.MeshLambertMaterial({ color: m0.color ? m0.color.clone() : 0xffffff, map: m0.map || texBlanca(), transparent: true, opacity: Math.min(m0.opacity, 0.07), depthWrite: false })
+    : Object.assign(m0.clone(), { transparent: true, opacity: Math.min(m0.opacity, 0.07), depthWrite: false });
+  fantasmas.set(m0, m);
+  return m;
+}
+let blanca = null;
+function texBlanca() { if (!blanca) { blanca = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanca.needsUpdate = true; } return blanca; }
 function fantasma(p, si) {
   p.grupo.traverse((o) => {
     if (!o.isMesh && !o.isPoints) return;
     if (si) {
       if (!o.userData.matOrig) {
         o.userData.matOrig = o.material;
-        const fant = (m0) => { const m = m0.clone(); m.transparent = true; m.opacity = Math.min(m.opacity, 0.07); m.depthWrite = false; if (m.sheen) m.sheen = 0; if (m.clearcoat) m.clearcoat = 0; if ('specularIntensity' in m) m.specularIntensity = 0.2; return m; };
+        const fant = materialFantasma;
         o.userData.matFant = Array.isArray(o.material) ? o.material.map(fant) : fant(o.material);
       }
       o.material = o.userData.matFant;
-    } else if (o.userData.matOrig) o.material = o.userData.matOrig;
+      if (o.userData.matOrig.userData && o.userData.matOrig.userData.pila) { o.visible = false; o.userData.ocultaFant = true; }
+      if (o.userData.sombraOrig === undefined) o.userData.sombraOrig = o.castShadow;
+      o.castShadow = false; // un fantasma no tapa la luz
+    } else if (o.userData.matOrig) { o.material = o.userData.matOrig; if (o.userData.ocultaFant) { o.visible = true; o.userData.ocultaFant = false; } if (o.userData.sombraOrig !== undefined) o.castShadow = o.userData.sombraOrig; }
+    sombraSucia = true;
   });
 }
 // Montaje anidado: la pieza abierta se despieza y se vuelve a montar parte a parte antes de abrirse
@@ -1624,6 +1762,9 @@ function animarDespiece(p, t) {
 let inicioPasos = 0;
 function abrirPieza(id) {
   Object.entries(piezas).forEach(([k, p]) => { if (k !== 'cristal') fantasma(p, !!id && k !== id && !(id === 'cpu' && k === 'placabase')); });
+  // Con una pieza de la torre abierta, monitor, teclado y ratón quedan fuera de cuadro: mejor no dibujarlos
+  const perif = ['monitor', 'teclado', 'raton'];
+  perif.forEach((k) => { const p = piezas[k]; if (p && p.on) p.grupo.visible = !id || perif.includes(id); });
   if (abierta) { const pa = piezas[abierta]; terminarDespiece(pa); pa.kObj = 0; pa.alAbrir && pa.alAbrir(false); }
   abierta = id;
   piezas.cristal.kObj = id ? 1 : 0;
@@ -1642,13 +1783,14 @@ function abrirPieza(id) {
 
 function explorar(si) {
   explorando = si;
+  if (ajustarLienzo) ajustarLienzo();
   if (!controles) {
     controles = new OrbitControls(camera, renderer.domElement);
     controles.enableDamping = true; controles.dampingFactor = 0.08;
     controles.minDistance = 6; controles.maxDistance = 220;
     controles.maxPolarAngle = Math.PI * 0.49;
     controles.addEventListener('start', () => { foco = null; despertar(4000); });
-    controles.addEventListener('change', () => { cambioCtrl = performance.now(); despertar(600); });
+    controles.addEventListener('change', () => { cambioCtrl = performance.now(); ultimaAccion = cambioCtrl; despertar(600); });
     renderer.domElement.addEventListener('pointermove', alMover);
     renderer.domElement.addEventListener('pointerdown', (e) => (pulsoIni = { x: e.clientX, y: e.clientY }));
     renderer.domElement.addEventListener('click', alPulsar);
@@ -1657,6 +1799,8 @@ function explorar(si) {
   encuadrar();
   etiqueta.classList.remove('visible');
   if (si) {
+    // Explorar enseña el ordenador montado aunque se entre desde la mitad del capítulo del montaje
+    if (enMontaje) montaje(false);
     piezas.cristal.kObj = 1;
     controles.target.copy(camTarget);
     Object.entries(piezas).forEach(([id, p]) => { if (!p.on) { p.on = true; p.anim = { t0: performance.now() - Math.random() * 300, dir: 1 }; p.f = 0; p.scroll = false; p.grupo.position.copy(p.desde); p.grupo.visible = true; } });
@@ -1681,6 +1825,7 @@ function piezaBajo(e) {
 }
 function alMover(e) {
   if (!explorando) return;
+  ultimaAccion = performance.now();
   sobre = piezaBajo(e);
   renderer.domElement.style.cursor = sobre ? 'pointer' : 'grab';
   const r = contenedor.getBoundingClientRect();
@@ -1709,6 +1854,7 @@ function pasoExplorar(t) {
   }
   Object.values(piezas).forEach((p) => {
     if (p.kObj === undefined) return;
+    if (p.k !== p.kObj) sombraSucia = true;
     p.k += (p.kObj - p.k) * (1 - Math.exp(-dtUlt * 3.8));
     if (Math.abs(p.k - p.kObj) < 0.001) p.k = p.kObj;
     if (p.abrir && (p.k > 0.0005 || p.kObj > 0)) p.abrir(p.k, t);
