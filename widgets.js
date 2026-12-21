@@ -356,10 +356,10 @@
   // 1011 · Compilador
   // Dibujos de 8×8 que el compilador sabe traducir; «tu dibujo» se añade al pasar por Pantalla
   const DIBUJOS = {
-    corazon: { nombre: 'Corazón', filas: [0x00, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0x00] },
-    cara: { nombre: 'Cara', filas: [0x3c, 0x42, 0xa5, 0x81, 0xa5, 0x99, 0x42, 0x3c] },
-    rayo: { nombre: 'Rayo', filas: [0x0c, 0x18, 0x30, 0x7e, 0x0c, 0x18, 0x30, 0x20] },
-    marciano: { nombre: 'Marciano', filas: [0x18, 0x3c, 0x7e, 0xdb, 0xff, 0x24, 0x5a, 0xa5] },
+    corazon: { nombre: 'Corazón', frase: 'ese corazón', filas: [0x00, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0x00] },
+    cara: { nombre: 'Cara', frase: 'esa cara', filas: [0x3c, 0x42, 0xa5, 0x81, 0xa5, 0x99, 0x42, 0x3c] },
+    rayo: { nombre: 'Rayo', frase: 'ese rayo', filas: [0x0c, 0x18, 0x30, 0x7e, 0x0c, 0x18, 0x30, 0x20] },
+    marciano: { nombre: 'Marciano', frase: 'ese marciano', filas: [0x18, 0x3c, 0x7e, 0xdb, 0xff, 0x24, 0x5a, 0xa5] },
   };
   const LIBRES = VIDEO; // casillas 0 a 23: programa y datos tienen que caber ahí
   let eleccion = 'corazon';
@@ -370,8 +370,9 @@
   W.guardarDibujo = (filas) => {
     const f = [...filas];
     if (f.every((v) => v === 0) || f.every((v, i) => v === DIBUJOS.corazon.filas[i])) return;
-    DIBUJOS.tu = { nombre: 'Tu dibujo', filas: f };
-    eleccion = 'tu';
+    const cabe = compilar(f).cabe;
+    DIBUJOS.tu = { nombre: cabe ? 'Tu dibujo' : 'Tu dibujo (no cabe)', frase: 'tu dibujo', filas: f };
+    if (cabe) eleccion = 'tu';
     document.dispatchEvent(new CustomEvent('programa-cambia', { detail: 'tu' }));
   };
 
@@ -428,6 +429,7 @@
     const bCarga = h('button', { class: 'accion', type: 'button', disabled: '' }, 'Cargar en la memoria');
     const nota = h('p', { class: 'lectura', 'aria-live': 'polite' });
     let filas = [], r = null;
+    const tira = h('div', { class: 'tira-mem', role: 'img' });
     function traducir() {
       const d = DIBUJOS[eleccion];
       r = compilar(d.filas);
@@ -443,10 +445,17 @@
         return f;
       });
       bCarga.setAttribute('disabled', '');
-      nota.textContent = 'Elige qué dibuja y pulsa Compilar.';
+      nota.textContent = 'Pulsa Compilar para traducirlo y ver cuánta memoria ocupa.';
+      // La memoria entera, casilla a casilla: programa, datos, libre y vídeo; lo que no cabe pisa el vídeo en rojo
+      tira.replaceChildren(...Array.from({ length: 32 }, (_, i) => {
+        const c = i < r.instrucciones ? 'prog' : i < r.total ? (i >= VIDEO ? 'pisa' : 'dato') : i >= VIDEO ? 'video' : 'libre';
+        return h('i', { class: c, title: `casilla ${i}` });
+      }));
+      tira.setAttribute('aria-label', `Memoria: ${r.instrucciones} casillas de programa, ${r.nDatos} de datos${r.cabe ? '' : `; ${r.total - VIDEO} pisarían la memoria de vídeo`}.`);
     }
     bComp.addEventListener('click', () => {
       traducir();
+      nota.textContent = 'Compilando: cada línea de tu lenguaje se convierte en instrucciones y bytes…';
       tabla.classList.add('compilando');
       filas.forEach((f, i) => setTimeout(() => f.forEach((c) => c.classList.add('hecho')), 200 * i + 100));
       setTimeout(() => {
@@ -456,11 +465,12 @@
     });
     bCarga.addEventListener('click', () => {
       cpu.cargar(r.programa, r.datos);
-      nota.textContent = 'Cargado. En la placa, las casillas lila son el programa. El PC apunta a la 0: la máquina está lista para arrancar.';
+      nota.textContent = 'Cargado. En la sonda de abajo, las casillas lila son el programa. El PC apunta a la 0: la máquina está lista para arrancar.';
     });
     document.addEventListener('programa-cambia', traducir);
     traducir();
-    raiz.append(selectorDibujo(), tabla, h('div', { class: 'mandos' }, bComp, bCarga), nota);
+    // Botones y resultado arriba: en móvil la tabla es larga y el aviso quedaría fuera de la vista
+    raiz.append(selectorDibujo(), h('div', { class: 'mandos' }, bComp, bCarga), nota, h('div', { class: 'memoria-uso' }, tira, h('p', { class: 'leyenda-tira' }, h('span', { class: 'prog' }, 'programa'), h('span', { class: 'dato' }, 'datos'), h('span', { class: 'libre' }, 'libre'), h('span', { class: 'video' }, 'vídeo (24–31)'), h('span', { class: 'pisa' }, 'no cabe'))), tabla);
   };
 
   // 1101 · Móntalo tú: el lector elige cada pieza; el orden lo marcan las dependencias reales, no una lista fija
@@ -483,10 +493,12 @@
       if (quedan.length) return `Si cierras ya la caja, no podrás meter ${new Intl.ListFormat('es', { type: 'conjunction' }).format(quedan.map((x) => EN_FRASE[x]))}. Monta antes lo de dentro.`;
     }
     if (falta('placabase')) {
-      if (id === 'cpu') return 'La CPU va en el zócalo de la placa base: atornilla antes la placa.';
-      if (id === 'ram' || id === 'ssd' || id === 'grafica') return `${mayus(EN_FRASE[id])} va en una ranura de la placa base: atornilla antes la placa.`;
-      if (id === 'teclado' || id === 'raton') return `${mayus(EN_FRASE[id])} se enchufa a un puerto USB de la placa base: atornilla antes la placa.`;
+      if (id === 'cpu') return 'La CPU va en el zócalo de la placa base (su hueco con cientos de contactos): sin placa no hay dónde ponerla.';
+      if (id === 'ram' || id === 'ssd' || id === 'grafica') return `${mayus(EN_FRASE[id])} va en una ranura de la placa base: sin placa no hay dónde pincharla.`;
+      if (id === 'teclado' || id === 'raton') return `${mayus(EN_FRASE[id])} se enchufa a un puerto USB de la placa base: monta antes la placa.`;
+      if (id === 'hdd') return 'El disco duro necesita un cable de datos hasta la placa base: monta antes la placa.';
     }
+    if (id === 'hdd' && falta('fuente')) return 'El disco duro gira con un motor: necesita el cable de corriente de la fuente. Monta antes la fuente.';
     return null;
   }
   W.montaje = (raiz) => {
@@ -524,12 +536,15 @@
     function elegir(id, b) {
       if (hechas.has(id)) return;
       const no = porQueNo(id, hechas);
+      if (!document.querySelector('#c-montaje.actual')) document.dispatchEvent(new Event('montaje-activar'));
       if (no) {
+        Placa.rechazar(id);
         msg.textContent = no; msg.classList.add('montaje-error');
         b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
         window.Sonido && Sonido.error();
         return;
       }
+      if (!document.querySelector('#c-montaje.actual')) document.dispatchEvent(new Event('montaje-activar'));
       msg.classList.remove('montaje-error');
       montar(id);
       if (hechas.size < 12) msg.textContent = `${pasos[id] || PIEZAS_M[id]} ¿Qué va ahora?`;
@@ -540,6 +555,14 @@
       msg.classList.remove('montaje-error');
       orden.forEach((id, k) => setTimeout(() => !hechas.has(id) && montar(id), k * 450));
     });
+    W._montarResto = () => {
+      const resto = Object.keys(pasos).filter((id) => !hechas.has(id));
+      resto.forEach((id) => { hechas.add(id); botones[id].setAttribute('aria-disabled', 'true'); bitacora.append(h('li', {}, pasos[id])); });
+      msg.classList.remove('montaje-error');
+      msg.textContent = resto.length === 12 ? 'Te la saltaste: la montamos por ti. Puedes volver y desmontarla para hacerlo tú.' : 'Terminamos por ti lo que faltaba. Puedes volver y desmontarla para hacerlo tú.';
+      sola.hidden = true; otra.hidden = false; cuenta.textContent = '12 de 12 montadas';
+      return resto;
+    };
     otra.addEventListener('click', () => {
       hechas.clear(); Placa.desmontar(); bitacora.replaceChildren();
       Object.values(botones).forEach((b) => b.removeAttribute('aria-disabled'));
@@ -548,7 +571,8 @@
       pintarCuenta();
     });
     pintarCuenta();
-    raiz.append(bandeja, msg, h('div', { class: 'montaje-pie' }, cuenta, sola, otra), bitacora);
+    // El mensaje va encima de la bandeja: así se lee justo al pulsar, sin tener que bajar
+    raiz.append(msg, bandeja, h('div', { class: 'montaje-pie' }, cuenta, sola, otra), bitacora);
   };
 
   // 1100 · Pantalla
@@ -603,7 +627,11 @@
     boton.addEventListener('click', () => {
       if (timer) return;
       comp = W.cargarElegido(cpu);
-      if (!comp.cabe) { traza.textContent = `Tu programa no cabe en la memoria: ${comp.total} bytes y solo hay ${LIBRES} casillas. Simplifica el dibujo en Pantalla o elige otro.`; return; }
+      if (!comp.cabe) {
+        traza.replaceChildren(`Tu dibujo no cabe en la memoria: su programa ocupa ${comp.total} bytes y solo hay ${LIBRES} casillas. `, h('button', { class: 'enlace-boton', type: 'button', onclick: () => { W.elegir('corazon'); boton.click(); } }), ' o vuelve a «Bits que se ven» y simplifícalo (filas repetidas o vacías ocupan menos).');
+        traza.querySelector('button').textContent = 'Ejecutar el corazón';
+        return;
+      }
       cuenta.textContent = '';
       boton.textContent = 'Arrancando…';
       boton.disabled = true;
@@ -622,7 +650,7 @@
           Placa.latir(false);
           boton.disabled = false;
           boton.textContent = 'Encender otra vez';
-          cuenta.textContent = `Hecho: ${eleccion === 'tu' ? 'tu dibujo lo ha pintado' : `ese ${DIBUJOS[eleccion].nombre.toLowerCase()} lo ha pintado`} el programa que compilaste, ${comp.instrucciones} instrucciones, en ${cpu.fases} fases de reloj. A 4 GHz, una fase por tic, serían unos ${Math.round(cpu.fases / 4)} nanosegundos; una CPU real además solapa varias instrucciones a la vez.`;
+          cuenta.textContent = `Hecho: ${eleccion === 'tu' ? 'tu dibujo lo ha pintado' : `${DIBUJOS[eleccion].frase} lo ha pintado`} el programa compilado, ${comp.instrucciones} instrucciones, en ${cpu.fases} fases de reloj. A 4 GHz, una fase por tic, serían unos ${Math.round(cpu.fases / 4)} nanosegundos; una CPU real además solapa varias instrucciones a la vez.`;
           document.body.classList.add('terminado');
           return;
         }

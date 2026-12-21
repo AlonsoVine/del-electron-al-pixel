@@ -85,7 +85,16 @@ function entrar(i) {
   if (id === 'c-cpu') Bancos._entrarCPU();
   if (id === 'c-memoria') Bancos._pintarMemoria();
   if (id === 'c-encender') {
-    if (!montado) { montado = true; Placa.montajeCompleto(); }
+    // Si el lector no terminó de montarla, la terminamos con la animación y se lo decimos
+    if (!montado) {
+      montado = true;
+      // La bitácora de arriba crece al completarse: se compensa el scroll para no devolver al lector a Montaje
+      const y0 = capitulos[i].getBoundingClientRect().top;
+      const resto = Bancos._montarResto ? Bancos._montarResto() : undefined;
+      window.scrollBy({ top: capitulos[i].getBoundingClientRect().top - y0, behavior: 'instant' });
+      Placa.montajeCompleto(resto);
+      if (resto && resto.length) estado.textContent = 'Terminamos el montaje por ti: 12 de 12 piezas.';
+    }
     // El monitor espera sin señal: el corazón lo pintará el programa al encender
     if (!document.body.classList.contains('terminado')) { cpu.mem.fill(0, 24, 32); cpu.avisar(); }
   }
@@ -93,8 +102,7 @@ function entrar(i) {
   if (id !== 'c-encender') { Placa.encender(false); window.Sonido && Sonido.ventilador(false); }
   Placa.montaje(id === 'c-montaje');
   if (id === 'c-montaje') estado.textContent = `${montadasMano} de ${TOTAL} piezas montadas. Las demás esperan junto a la caja.`;
-  if (id === 'c-montaje') montado = true;
-  document.body.classList.toggle('con-sonda', hay.has('ram'));
+  document.body.classList.toggle('con-sonda', hay.has('ram') && id !== 'c-montaje');
 }
 
 // El capítulo actual es el que cruza la línea a 45 % de la altura.
@@ -131,6 +139,9 @@ function medir() {
 
 // En «Móntalo tú» el aviso de la torre cuenta lo que ha montado el lector
 let montadasMano = 0;
+document.addEventListener('montaje-hecho', () => { montado = true; });
+// Un clic en la bandeja antes de que el capítulo sea el actual lo activa (la torre se despieza)
+document.addEventListener('montaje-activar', () => entrar(capitulos.findIndex((c) => c.id === 'c-montaje')));
 document.addEventListener('montaje-cuenta', (e) => { montadasMano = e.detail; if (document.querySelector('#c-montaje.actual')) estado.textContent = `${montadasMano} de ${TOTAL} piezas montadas.`; });
 
 // Al llegar al pie, la torre y el altímetro se apartan

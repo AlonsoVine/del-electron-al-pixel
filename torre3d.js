@@ -750,11 +750,13 @@ let firmaPantalla = '', barrido = null;
 function pintarPantalla(cpu) {
   const x = pantallaCtx, W = 1024, H = 576;
   const tA0 = arranqueT0 ? performance.now() - arranqueT0 : 1e9;
-  const firma = tA0 < 3000 ? 'b' + Math.floor(tA0 / 300) + '.' + (Math.floor(tA0 / 400) % 2) : (encendida ? 'e' : 'a') + cpu.mem.slice(VIDEO).join(',');
+  // En «Móntalo tú» no hay imagen hasta que el monitor y la gráfica están en su sitio
+  const sinCable = enMontaje && !(montadas.has('monitor') && montadas.has('grafica'));
+  const firma = tA0 < 3000 ? 'b' + Math.floor(tA0 / 300) + '.' + (Math.floor(tA0 / 400) % 2) : (encendida ? 'e' : 'a') + (sinCable ? 'x' : '') + cpu.mem.slice(VIDEO).join(',');
   if (firma === firmaPantalla) return;
   firmaPantalla = firma;
   x.fillStyle = '#04030a'; x.fillRect(0, 0, W, H);
-  const hay = cpu.mem.slice(VIDEO).some((v) => v);
+  const hay = !sinCable && cpu.mem.slice(VIDEO).some((v) => v);
   const lado = 52, x0 = (W - lado * 8) / 2, y0 = (H - lado * 8) / 2;
   const tA = arranqueT0 ? performance.now() - arranqueT0 : 1e9;
   if (tA < 3000) {
@@ -1100,6 +1102,12 @@ function bucle(t) {
       p.grupo.position.copy(p.desde).multiplyScalar(p.f * (enMontaje ? DESPIECE_M : 1));
       p.grupo.position.y += Math.sin(p.f * Math.PI) * 1.2;
       if (p.extra) p.grupo.position.add(p.extra);
+      // Pieza rechazada en el montaje: avanza hacia su sitio, choca y vuelve
+      if (p.rechazo) {
+        const k = (t - p.rechazo) / 520;
+        if (k < 1) { p.grupo.position.addScaledVector(p.desde, -Math.sin(k * Math.PI) * 0.18 * DESPIECE_M); p.grupo.position.x += Math.sin(k * Math.PI * 6) * 0.35 * (1 - k); piezasMoviendo = true; sombraSucia = true; }
+        else p.rechazo = 0;
+      }
     }
     if (p.cables) {
       const k = Math.max(0, Math.min(1, 1 - (p.anim ? 1 : p.f) * 1.6));
@@ -1221,7 +1229,7 @@ const VISTAS = {
   'c-compilador': [[-16, 34, 100], [22, 16, 4]],
   'c-pantalla': [[2, 40, 112], [40, 20, 2]],
   'c-montaje': [[-34, 52, 128], [8, 20, 0]],
-  'c-encender': [[-6, 46, 122], [32, 21, 2]],
+  'c-encender': [[-4, 46, 124], [37, 21, 2]],
 };
 const TAPA_DISIPADOR = new Set(['c-memoria', 'c-cpu', 'c-compilador']);
 let disipFant = false;
@@ -1246,6 +1254,7 @@ function enfocar(id) {
   let v = VISTAS[id] || VISTAS.inicio;
   // En móvil la pantalla es estrecha: en los capítulos del monitor se centra en él para ver el dibujo
   if (movil && (id === 'c-pantalla' || id === 'c-encender')) v = [[30, 38, 96], [54, 24, 2]];
+  if (movil && id === 'c-montaje') v = [[-6, 54, 150], [22, 22, 0]];
   camPosDest.set(...v[0]);
   camTargetDest.set(...v[1]);
   regionActual = REGION_DE[id] || null;
@@ -1279,7 +1288,7 @@ function render(cpu) {
   if (!scene) return;
   pintarPantalla(cpu);
   // Durante el encendido la cámara sigue a los datos: RAM, CPU o monitor
-  if (latiendo && encendida && !explorando && !reducido && cpu.ultimo && vistaId === 'c-encender') {
+  if (latiendo && encendida && !explorando && !reducido && !movil && cpu.ultimo && vistaId === 'c-encender') {
     const u = cpu.ultimo;
     const v = (u.tipo === 'escribe' && u.casilla >= VIDEO) ? 'c-pantalla' : (u.tipo === 'lee' || u.tipo === 'escribe') ? 'c-memoria' : 'c-cpu';
     const ahora = performance.now();
@@ -1334,11 +1343,18 @@ function encajar(id) {
   nueva = id; etiqueta.textContent = piezas[id].nombre;
   setTimeout(() => document.dispatchEvent(new Event('pieza-encaja')), reducido ? 0 : 420);
   despertar(2000);
+  if (window.cpu) pintarPantalla(window.cpu);
+}
+function rechazar(id) {
+  const p = piezas[id]; if (!p) return;
+  p.rechazo = performance.now(); nueva = id; etiqueta.textContent = 'Todavía no · ' + p.nombre;
+  despertar(900);
 }
 function desmontar() { montadas.clear(); nueva = null; despertar(2000); }
 function montaje(si) {
   if (si && !enMontaje) nueva = null;
   enMontaje = si;
+  if (window.cpu) pintarPantalla(window.cpu); // «Sin señal» mientras falten el monitor o la gráfica
   if (si) ORDEN_MONTAJE.forEach((id) => {
     const p = piezas[id]; if (!p) return;
     if (!p.on || p.anim) { p.on = true; p.anim = null; p.grupo.visible = true; p.f = 1; }
@@ -1346,11 +1362,12 @@ function montaje(si) {
   });
   else Object.values(piezas).forEach((p) => { if (p.on) p.grupo.visible = true; });
   despertar(1500);
+  if (window.cpu) pintarPantalla(window.cpu);
 }
-function montajeCompleto() {
+function montajeCompleto(ids = ORDEN_MONTAJE) {
   if (reducido) return;
   const ahora = performance.now();
-  ORDEN_MONTAJE.forEach((id, i) => {
+  ORDEN_MONTAJE.filter((id) => ids.includes(id)).forEach((id, i) => {
     const p = piezas[id]; if (!p) return;
     p.on = true; p.scroll = false; p.f = 0; p.grupo.visible = true;
     p.grupo.position.copy(p.desde);
@@ -1394,7 +1411,7 @@ function salirExplorar() {
   explorar(false);
   camPos.copy(camera.position); camTarget.copy(controles.target);
 }
-window.Placa = { encajar, desmontar, montada: (id) => montadas.has(id), _escena: () => ({ scene, piezas, THREE, camera, controles, renderer, composer, mirar(pos, obj) { foco = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...obj) }; despertar(3000); } }), tension, montaje, montajeCompleto, _depurar: () => ({ cam: camera.position.toArray().map((v) => +v.toFixed(1)), obj: controles && controles.target.toArray().map((v) => +v.toFixed(1)), chip: chip.position.toArray(), escala: chip.scale.x, vis: chip.visible }), primerBit, arrancar, progreso: ponerProgreso, construir, mostrar, render, latir, chispa() {}, enfocar, ponerSonda, encender, explorar, salirExplorar, abrirPieza, alternarPieza: (id) => abrirPieza(id === abierta ? null : id), piezaAbierta: () => abierta, total: () => Object.keys(piezas).length };
+window.Placa = { encajar, desmontar, rechazar, montada: (id) => montadas.has(id), _escena: () => ({ scene, piezas, THREE, camera, controles, renderer, composer, mirar(pos, obj) { foco = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...obj) }; despertar(3000); } }), tension, montaje, montajeCompleto, _depurar: () => ({ cam: camera.position.toArray().map((v) => +v.toFixed(1)), obj: controles && controles.target.toArray().map((v) => +v.toFixed(1)), chip: chip.position.toArray(), escala: chip.scale.x, vis: chip.visible }), primerBit, arrancar, progreso: ponerProgreso, construir, mostrar, render, latir, chispa() {}, enfocar, ponerSonda, encender, explorar, salirExplorar, abrirPieza, alternarPieza: (id) => abrirPieza(id === abierta ? null : id), piezaAbierta: () => abierta, total: () => Object.keys(piezas).length };
 
 // =====================================================================
 // Explorar: el ordenador entero, cada pieza se puede abrir por dentro

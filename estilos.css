@@ -575,6 +575,8 @@ body.explorando { overflow: hidden; }
 .ficha-pasos li.ahora { color: #fff; }
 .ficha-pasos li::marker { font-family: var(--mono); color: var(--oro); }
 .ficha-acciones { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+/* En móvil la ficha se desplaza por dentro: los botones se quedan pegados abajo, siempre a la vista */
+@media (max-width: 960px) { .ficha-acciones { position: sticky; bottom: -1px; background: inherit; padding: .5rem 0 .2rem; } }
 .ficha-cerrar { background: var(--oro); color: var(--tinta); border: 0; border-radius: 999px; padding: .45rem 1rem; cursor: pointer; font: 500 .88rem var(--sans); }
 .ficha-viaje { color: #c9c4e6; font-size: .88rem; }
 .invitacion { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--linea); }
@@ -737,6 +739,15 @@ body.en-cierre .banco, body.en-cierre .altimetro { opacity: 0; visibility: hidde
 /* Ciclo 2 · tu programa: selector de dibujo con su miniatura de 8×8 */
 .elige-dibujo { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .elige-dibujo .selector { flex: 1 1 14rem; }
+.tira-mem { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; margin: .4rem 0 .3rem; }
+.tira-mem i { aspect-ratio: 1 / 1.6; border-radius: 2px; background: #dfe3ec; }
+.tira-mem .prog, .leyenda-tira .prog::before { background: #8a6cf0; }
+.tira-mem .dato, .leyenda-tira .dato::before { background: #2fa5c0; }
+.tira-mem .video, .leyenda-tira .video::before { background: #2a2346; }
+.tira-mem .pisa, .leyenda-tira .pisa::before { background: #d23b3b; }
+.leyenda-tira .libre::before { background: #dfe3ec; }
+.leyenda-tira { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .78rem; color: var(--tinta-suave, #5a6477); margin: 0 0 .8rem; }
+.leyenda-tira span::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: .35em; vertical-align: -.05em; }
 .mini-dibujo { display: grid; grid-template-columns: repeat(8, 7px); gap: 1px; padding: 5px; background: var(--oxido); border-radius: 4px; }
 .mini-dibujo i { width: 7px; height: 7px; background: #2e2850; border-radius: 1px; }
 .mini-dibujo i.on { background: var(--oro); box-shadow: 0 0 4px rgba(240,177,59,.7); }

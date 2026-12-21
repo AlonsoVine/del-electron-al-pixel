@@ -14,8 +14,8 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c20'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23ffb21e'/%3E%3Cpath d='M12 5v4M16 5v4M20 5v4M12 23v4M16 23v4M20 23v4M5 12h4M5 16h4M5 20h4M23 12h4M23 16h4M23 20h4' stroke='%23c9ccd2' stroke-width='1.6'/%3E%3C/svg%3E">
   <link rel="preload" href="fuentes/ibm-plex-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fuentes/fuentes.css?v=22">
-  <link rel="stylesheet" href="estilos.css?v=22">
+  <link rel="stylesheet" href="fuentes/fuentes.css?v=26">
+  <link rel="stylesheet" href="estilos.css?v=26">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.min.js",
@@ -27,7 +27,7 @@
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/GTAOPass.js">
 <link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
-<link rel="modulepreload" href="torre3d.js?v=22">
+<link rel="modulepreload" href="torre3d.js?v=26">
 </head>
 <body>
 
@@ -53,7 +53,7 @@
 <main class="viaje">
   <aside class="banco" aria-label="El ordenador que estás construyendo">
     <div class="placa-marco">
-      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"><img class="poster" src="img/poster-torre.webp?v=22" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></div>
+      <div id="escena" class="escena" role="img" aria-label="Ordenador en 3D que se monta pieza a pieza"><img class="poster" src="img/poster-torre.webp?v=26" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></div>
       <div class="sonda" id="sonda" aria-label="Lectura de la memoria y los registros">
         <div class="sonda-reg"></div>
         <div class="sonda-ram"></div>
@@ -208,7 +208,7 @@
       <p class="num">1100</p>
       <h2>Bits que se ven</h2>
       <p>El controlador de vídeo lee una zona de memoria una y otra vez y la convierte en luz. En un PC con tarjeta gráfica, esa memoria está en la propia tarjeta y viaja al monitor por el cable, decenas de veces por segundo. En nuestra máquina, cada bit de las casillas 24 a 31 es un píxel.</p>
-      <p>Dibuja y mira cómo cambian los bytes. Una pantalla real tiene millones de píxeles con tres colores cada uno, pero funciona igual.</p>
+      <p>Ya trae un corazón: toca un cuadro para encenderlo o apagarlo, o pulsa Borrar y dibuja lo tuyo. Mira cómo cambian los bytes. Una pantalla real tiene millones de píxeles con tres colores cada uno, pero funciona igual.</p>
       <p class="piensalo">Un mosaico de luces: cada bit decide si su tesela se enciende o no.</p>
       <div class="prueba" id="w-pantalla"></div>
       <p class="pieza-nueva">En la torre: <b>la tarjeta gráfica</b> y <b>el monitor</b>. Ya están todas las piezas que trabajan; solo falta cerrar la caja con el cristal.</p>
@@ -224,9 +224,9 @@
           <li data-pieza="fuente">La fuente, abajo, con sus cables a la placa.</li>
           <li data-pieza="cpu">La CPU entra en su zócalo y la palanca la sujeta.</li>
           <li data-pieza="disipador">El disipador, con pasta térmica, encima de la CPU.</li>
-          <li data-pieza="ram">La RAM encaja en sus ranuras hasta oír el clic.</li>
-          <li data-pieza="ssd">El SSD, plano sobre la placa, con un tornillo.</li>
-          <li data-pieza="hdd">El disco duro, en su bahía, con los cables de datos y corriente.</li>
+          <li data-pieza="ram">La RAM encaja en sus ranuras hasta que hace clic.</li>
+          <li data-pieza="ssd">El SSD, plano sobre la placa, sujeto con un tornillo o un cierre.</li>
+          <li data-pieza="hdd">El disco duro, en su hueco de la caja, con los cables de datos y corriente.</li>
           <li data-pieza="grafica">La gráfica, en la ranura larga junto a la CPU.</li>
           <li data-pieza="monitor">El monitor, con su cable a la gráfica.</li>
           <li data-pieza="teclado">El teclado, para escribir.</li>
@@ -238,7 +238,7 @@
     <section class="capitulo final" id="c-encender" data-nivel="Encendido" data-piezas="cristal">
       <p class="num">1110</p>
       <h2>Enciéndela</h2>
-      <p>Ya tienes todas las piezas. Si dibujaste algo en Pantalla, el programa ahora es tuyo: lo compila y lo ejecuta tu máquina. Pulsa y mira cómo recorre la máquina: de la memoria a la unidad de control, de ahí a los registros, y de vuelta a la memoria de vídeo.</p>
+      <p>Ya tienes todas las piezas. Si dibujaste algo en «Bits que se ven», el programa ahora es tuyo: lo compila y lo ejecuta tu máquina. Pulsa y mira cómo recorre la máquina: de la memoria a la unidad de control, de ahí a los registros, y de vuelta a la memoria de vídeo.</p>
       <div class="prueba" id="w-encender"></div>
       <div class="invitacion">
         <p>Ahora ábrela. Gira el ordenador, pulsa cualquier pieza y mira cómo funciona por dentro.</p>
@@ -256,10 +256,10 @@
 </footer>
 
 
-<script src="cpu.js?v=22"></script>
-<script src="sonido.js?v=22"></script>
-<script src="widgets.js?v=22"></script>
-<script type="module" src="torre3d.js?v=22"></script>
-<script type="module" src="app.js?v=22"></script>
+<script src="cpu.js?v=26"></script>
+<script src="sonido.js?v=26"></script>
+<script src="widgets.js?v=26"></script>
+<script type="module" src="torre3d.js?v=26"></script>
+<script type="module" src="app.js?v=26"></script>
 </body>
 </html>
