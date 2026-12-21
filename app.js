@@ -7,11 +7,10 @@ const capitulos = [...document.querySelectorAll('.capitulo')];
 const estado = document.getElementById('placaEstado');
 
 // Bancos de pruebas
-capitulos.forEach((c) => {
-  const w = c.querySelector('.prueba');
-  const nombre = w && w.id.replace('w-', '');
+capitulos.forEach((c) => c.querySelectorAll('.prueba').forEach((w) => {
+  const nombre = w.id.replace('w-', '');
   if (nombre && Bancos[nombre]) Bancos[nombre](w, cpu);
-});
+}));
 
 // Cada número de capítulo se parte en bits: al entrar, los unos se encienden de uno en uno
 capitulos.forEach((c) => {
