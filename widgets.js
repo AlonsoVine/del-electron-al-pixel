@@ -596,7 +596,7 @@
   // 1101 · Encender
   W.encender = (raiz, cpu) => {
     const boton = h('button', { class: 'accion grande', type: 'button' }, 'Encender');
-    const traza = h('p', { class: 'traza', 'aria-live': 'polite' });
+    const traza = h('p', { class: 'traza', 'aria-live': 'polite' }, 'Apagada. Sin corriente no pasa nada: elige qué va a ejecutar y pulsa Encender.');
     const cuenta = h('p', { class: 'lectura' });
     let timer = null;
     let comp = null;
