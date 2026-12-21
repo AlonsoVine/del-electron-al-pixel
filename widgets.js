@@ -354,45 +354,113 @@
   };
 
   // 1011 · Compilador
-  const CORAZON = [0x66, 0xff, 0x7e, 0x3c, 0x18];
-  const LINEAS = [
-    { alto: 'pantalla[1] = corazón[0]', asm: ['LDA 12', 'STA 25'] },
-    { alto: 'pantalla[2] = corazón[1]', asm: ['LDA 13', 'STA 26'] },
-    { alto: 'pantalla[3] = corazón[1]', asm: ['STA 27'], nota: 'El compilador ve que el dato ya está en A y se ahorra una lectura.' },
-    { alto: 'pantalla[4] = corazón[2]', asm: ['LDA 14', 'STA 28'] },
-    { alto: 'pantalla[5] = corazón[3]', asm: ['LDA 15', 'STA 29'] },
-    { alto: 'pantalla[6] = corazón[4]', asm: ['LDA 16', 'STA 30'] },
-    { alto: 'fin', asm: ['HLT'] },
-  ];
-  const PROG_CORAZON = LINEAS.flatMap((l) => l.asm);
-  const DATOS_CORAZON = Object.fromEntries(CORAZON.map((v, i) => [12 + i, v]));
-  W.cargarCorazon = (cpu) => cpu.cargar(PROG_CORAZON, DATOS_CORAZON);
+  // Dibujos de 8×8 que el compilador sabe traducir; «tu dibujo» se añade al pasar por Pantalla
+  const DIBUJOS = {
+    corazon: { nombre: 'Corazón', filas: [0x00, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0x00] },
+    cara: { nombre: 'Cara', filas: [0x3c, 0x42, 0xa5, 0x81, 0xa5, 0x99, 0x42, 0x3c] },
+    rayo: { nombre: 'Rayo', filas: [0x0c, 0x18, 0x30, 0x7e, 0x0c, 0x18, 0x30, 0x20] },
+    marciano: { nombre: 'Marciano', filas: [0x18, 0x3c, 0x7e, 0xdb, 0xff, 0x24, 0x5a, 0xa5] },
+  };
+  const LIBRES = VIDEO; // casillas 0 a 23: programa y datos tienen que caber ahí
+  let eleccion = 'corazon';
+  W.dibujos = DIBUJOS;
+  W.eleccion = () => eleccion;
+  W.elegir = (k) => { if (!DIBUJOS[k] || k === eleccion) return; eleccion = k; document.dispatchEvent(new CustomEvent('programa-cambia', { detail: k })); };
+  // Al salir de Pantalla se guarda lo que pintaste; si es tuyo (no el corazón de partida), pasa a ser el programa elegido
+  W.guardarDibujo = (filas) => {
+    const f = [...filas];
+    if (f.every((v) => v === 0) || f.every((v, i) => v === DIBUJOS.corazon.filas[i])) return;
+    DIBUJOS.tu = { nombre: 'Tu dibujo', filas: f };
+    eleccion = 'tu';
+    document.dispatchEvent(new CustomEvent('programa-cambia', { detail: 'tu' }));
+  };
+
+  // El compilador de verdad: traduce «pantalla[fila] = dibujo[fila]» a instrucciones y las optimiza como uno real
+  function compilar(filas) {
+    const lineas = [];
+    const datos = new Map(); // valor → casilla (se asigna al final, tras el programa)
+    let A = null;
+    filas.forEach((v, f) => {
+      if (!v) return; // la pantalla empieza a 0: una fila vacía no necesita código
+      const asm = [];
+      let nota = null;
+      if (v === A) nota = 'El dato ya está en el acumulador: el compilador se ahorra una lectura.';
+      else if (v <= 31) { asm.push({ op: 'LDI', n: v }); nota = `${v} cabe en 5 bits: va dentro de la propia orden, sin casilla de datos.`; A = v; }
+      else { if (datos.has(v)) nota = 'Fila repetida: reutiliza la misma casilla de datos.'; else datos.set(v, null); asm.push({ op: 'LDA', dato: v }); A = v; }
+      asm.push({ op: 'STA', n: VIDEO + f });
+      lineas.push({ alto: `pantalla[${f}] = ${bin(v)}`, asm, nota });
+    });
+    lineas.push({ alto: 'fin', asm: [{ op: 'HLT' }] });
+    const instrucciones = lineas.reduce((n, l) => n + l.asm.length, 0);
+    let c = instrucciones;
+    for (const v of datos.keys()) datos.set(v, c++);
+    const texto = (a) => (a.op === 'HLT' ? 'HLT' : a.op === 'LDA' ? `LDA ${datos.get(a.dato)}` : `${a.op} ${a.n}`);
+    lineas.forEach((l) => (l.asm = l.asm.map(texto)));
+    return {
+      lineas, instrucciones, nDatos: datos.size, total: c, cabe: c <= LIBRES,
+      programa: lineas.flatMap((l) => l.asm),
+      datos: Object.fromEntries([...datos].map(([v, casilla]) => [casilla, v])),
+    };
+  }
+  W.compilar = compilar;
+  W.cargarElegido = (cpu) => { const r = compilar(DIBUJOS[eleccion].filas); if (r.cabe) cpu.cargar(r.programa, r.datos); return r; };
+
+  // Selector de dibujo con su miniatura; varios selectores (Compilador y Encender) se mantienen sincronizados
+  function selectorDibujo() {
+    const caja = h('div', { class: 'elige-dibujo' });
+    const grupo = h('div', { class: 'selector', role: 'group', 'aria-label': 'Qué dibuja el programa' });
+    const mini = h('div', { class: 'mini-dibujo', 'aria-hidden': 'true' });
+    for (let k = 0; k < 64; k++) mini.append(h('i'));
+    function pintar() {
+      grupo.replaceChildren(...Object.entries(DIBUJOS).map(([k, d]) => h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(k === eleccion), onclick: () => W.elegir(k) }, d.nombre)));
+      const filas = DIBUJOS[eleccion].filas;
+      [...mini.children].forEach((px, k) => px.classList.toggle('on', !!(filas[k >> 3] & (128 >> (k & 7)))));
+    }
+    document.addEventListener('programa-cambia', pintar);
+    pintar();
+    caja.append(grupo, mini);
+    return caja;
+  }
 
   W.compilador = (raiz, cpu) => {
     const tabla = h('div', { class: 'traductor' });
-    tabla.append(h('div', { class: 'cab' }, 'Tu lenguaje'), h('div', { class: 'cab' }, 'Ensamblador'), h('div', { class: 'cab' }, 'Bytes'));
-    tabla.append(h('div', { class: 'alto mono comentario' }, 'corazón = [01100110, 11111111, 01111110, 00111100, 00011000]'), h('div', { class: 'mono comentario' }, 'datos'), h('div', { class: 'mono comentario' }, 'casillas 12 a 16'));
-    let casilla = 0;
-    const filas = LINEAS.map((l) => {
-      const asm = l.asm.map((a) => h('span', {}, a));
-      const bytes = l.asm.map((a) => h('span', { title: `casilla ${casilla++}` }, bin(ensamblar(a))));
-      const f = [h('div', { class: 'alto mono' }, l.alto, l.nota ? h('small', {}, l.nota) : null), h('div', { class: 'mono' }, asm), h('div', { class: 'mono' }, bytes)];
-      tabla.append(...f);
-      return f;
-    });
     const bComp = h('button', { class: 'accion', type: 'button' }, 'Compilar');
     const bCarga = h('button', { class: 'accion', type: 'button', disabled: '' }, 'Cargar en la memoria');
     const nota = h('p', { class: 'lectura', 'aria-live': 'polite' });
+    let filas = [], r = null;
+    function traducir() {
+      const d = DIBUJOS[eleccion];
+      r = compilar(d.filas);
+      tabla.classList.remove('compilando');
+      tabla.replaceChildren(h('div', { class: 'cab' }, 'Tu lenguaje'), h('div', { class: 'cab' }, 'Ensamblador'), h('div', { class: 'cab' }, 'Bytes'),
+        h('div', { class: 'alto mono comentario' }, `dibujo = ${d.nombre.toLowerCase()}`), h('div', { class: 'mono comentario' }, 'datos'), h('div', { class: 'mono comentario' }, r.nDatos ? `casillas ${r.instrucciones} a ${r.total - 1}` : 'ninguno'));
+      let casilla = 0;
+      filas = r.lineas.map((l) => {
+        const f = [h('div', { class: 'alto mono' }, l.alto, l.nota ? h('small', {}, l.nota) : null),
+          h('div', { class: 'mono' }, l.asm.map((a) => h('span', {}, a))),
+          h('div', { class: 'mono' }, l.asm.map((a) => h('span', { title: `casilla ${casilla++}` }, bin(ensamblar(a)))))];
+        tabla.append(...f);
+        return f;
+      });
+      bCarga.setAttribute('disabled', '');
+      nota.textContent = 'Elige qué dibuja y pulsa Compilar.';
+    }
     bComp.addEventListener('click', () => {
+      traducir();
       tabla.classList.add('compilando');
-      filas.forEach((f, i) => setTimeout(() => f.forEach((c) => c.classList.add('hecho')), 260 * i + 100));
-      setTimeout(() => { bCarga.removeAttribute('disabled'); nota.textContent = '12 instrucciones y 5 datos: 17 bytes en total.'; }, 260 * filas.length + 200);
+      filas.forEach((f, i) => setTimeout(() => f.forEach((c) => c.classList.add('hecho')), 200 * i + 100));
+      setTimeout(() => {
+        if (r.cabe) { bCarga.removeAttribute('disabled'); nota.textContent = `${r.instrucciones} instrucciones y ${r.nDatos} datos: ${r.total} bytes de los ${LIBRES} que hay antes de la memoria de vídeo.`; }
+        else nota.textContent = `No cabe: son ${r.total} bytes y solo hay ${LIBRES} casillas antes de la memoria de vídeo. Simplifica el dibujo (filas repetidas, vacías o con números pequeños ocupan menos).`;
+      }, 200 * filas.length + 200);
     });
     bCarga.addEventListener('click', () => {
-      W.cargarCorazon(cpu);
+      cpu.cargar(r.programa, r.datos);
       nota.textContent = 'Cargado. En la placa, las casillas lila son el programa. El PC apunta a la 0: la máquina está lista para arrancar.';
     });
-    raiz.append(tabla, h('div', { class: 'mandos' }, bComp, bCarga), nota);
+    document.addEventListener('programa-cambia', traducir);
+    traducir();
+    raiz.append(selectorDibujo(), tabla, h('div', { class: 'mandos' }, bComp, bCarga), nota);
   };
 
   // 1100 · Pantalla
@@ -443,9 +511,12 @@
     const traza = h('p', { class: 'traza', 'aria-live': 'polite' });
     const cuenta = h('p', { class: 'lectura' });
     let timer = null;
+    let comp = null;
     boton.addEventListener('click', () => {
       if (timer) return;
-      W.cargarCorazon(cpu);
+      comp = W.cargarElegido(cpu);
+      if (!comp.cabe) { traza.textContent = `Tu programa no cabe en la memoria: ${comp.total} bytes y solo hay ${LIBRES} casillas. Simplifica el dibujo en Pantalla o elige otro.`; return; }
+      cuenta.textContent = '';
       boton.textContent = 'Arrancando…';
       boton.disabled = true;
       traza.textContent = 'La fuente da tensión, avisa de que está estable y la CPU arranca leyendo el firmware de la placa, que comprueba las piezas (POST).';
@@ -463,7 +534,7 @@
           Placa.latir(false);
           boton.disabled = false;
           boton.textContent = 'Encender otra vez';
-          cuenta.textContent = `Hecho: ese corazón lo ha dibujado el programa que acabas de ver, en ${cpu.fases} fases de reloj. A 4 GHz, una fase por tic, serían unos ${Math.round(cpu.fases / 4)} nanosegundos; una CPU real además solapa varias instrucciones a la vez.`;
+          cuenta.textContent = `Hecho: ${eleccion === 'tu' ? 'tu dibujo lo ha pintado' : `ese ${DIBUJOS[eleccion].nombre.toLowerCase()} lo ha pintado`} el programa que compilaste, ${comp.instrucciones} instrucciones, en ${cpu.fases} fases de reloj. A 4 GHz, una fase por tic, serían unos ${Math.round(cpu.fases / 4)} nanosegundos; una CPU real además solapa varias instrucciones a la vez.`;
           document.body.classList.add('terminado');
           return;
         }
@@ -472,7 +543,7 @@
       };
       timer = setTimeout(tic, 300);
     }
-    raiz.append(boton, traza, cuenta);
+    raiz.append(h('p', { class: 'rotulo' }, 'Qué va a ejecutar'), selectorDibujo(), boton, traza, cuenta);
   };
 
   window.Bancos = W;

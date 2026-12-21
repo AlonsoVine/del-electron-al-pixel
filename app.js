@@ -80,6 +80,7 @@ function entrar(i) {
 
   const idAntes = antes >= 0 ? capitulos[antes].id : '';
   if (idAntes === 'c-reloj') Bancos._pararReloj && Bancos._pararReloj();
+  if (idAntes === 'c-pantalla') Bancos.guardarDibujo(cpu.mem.slice(24));
   if (idAntes === 'c-cpu') Bancos._salirCPU && Bancos._salirCPU();
   if (id === 'c-cpu') Bancos._entrarCPU();
   if (id === 'c-memoria') Bancos._pintarMemoria();

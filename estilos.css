@@ -731,3 +731,10 @@ body.en-cierre .banco, body.en-cierre .altimetro { opacity: 0; visibility: hidde
   .lienzo { grid-template-columns: repeat(8, minmax(0, 36px)); width: 100%; max-width: 325px; box-sizing: border-box; touch-action: pan-y; }
   .pixel { width: 100%; height: auto; aspect-ratio: 1; }
 }
+
+/* Ciclo 2 · tu programa: selector de dibujo con su miniatura de 8×8 */
+.elige-dibujo { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.elige-dibujo .selector { flex: 1 1 14rem; }
+.mini-dibujo { display: grid; grid-template-columns: repeat(8, 7px); gap: 1px; padding: 5px; background: var(--oxido); border-radius: 4px; }
+.mini-dibujo i { width: 7px; height: 7px; background: #2e2850; border-radius: 1px; }
+.mini-dibujo i.on { background: var(--oro); box-shadow: 0 0 4px rgba(240,177,59,.7); }
