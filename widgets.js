@@ -231,7 +231,7 @@
       h('div', { class: 'cuerpo-puerta lazo', html: '<svg viewBox="0 0 80 60" aria-hidden="true"><path d="M10 15 h40 a10 10 0 0 1 0 30 h-40" /><path d="M70 30 h8"/></svg>' }),
       h('div', { class: 'salida' }, 'Recuerda ', qS)), bG, nota);
     function pintar() {
-      bD.textContent = d; bD.classList.toggle('uno', !!d);
+      bD.textContent = d; bD.classList.toggle('uno', !!d); bD.setAttribute('aria-label', `Dato ${d}`); // la etiqueta incluye el valor visible
       raiz.querySelector('.salida').lastChild.replaceWith(lampara(q));
       raiz.querySelector('.lazo').classList.toggle('activo', guardando);
       nota.textContent = guardando
