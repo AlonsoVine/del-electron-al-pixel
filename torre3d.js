@@ -1087,19 +1087,17 @@ function bucle(t) {
       let obj = p.scroll ? 1 - suave(Math.min(1, progreso * 1.25)) : 0;
       const im = enMontaje ? ORDEN_MONTAJE.indexOf(p.id) : -1;
       if (im >= 0) {
-        // Cada pieza tiene su tramo del scroll: entra despiezada y encaja con un destello
-        obj = 1 - suave(Math.max(0, Math.min(1, (progreso - 0.04 - im * PASO_M) / ANCHO_M)));
+        // Montaje a mano: cada pieza espera despiezada junto a la torre hasta que el lector la elige; entonces encaja con un destello
+        obj = montadas.has(p.id) ? 0 : 1;
         if (obj === 0 && p.f > 0.002) pulsoBloom = t;
-        if (obj > 0 && obj < 1 && nueva !== p.id) { nueva = p.id; etiqueta.textContent = p.nombre; }
-        // Las piezas cuyo turno aún no ha llegado esperan fuera de escena, no flotando junto a la torre
-        p.grupo.visible = progreso > 0.04 + im * PASO_M - 0.05;
+        p.grupo.visible = true;
       }
       const fAntes = p.f;
       p.f += (obj - p.f) * (reducido ? 1 : 1 - Math.exp(-dt * 10));
       if (Math.abs(p.f - fAntes) > 1e-4) sombraSucia = true;
       if (Math.abs(p.f - obj) > 0.0005) piezasMoviendo = true;
       if (Math.abs(p.f - obj) < 0.0005) p.f = obj;
-      p.grupo.position.copy(p.desde).multiplyScalar(p.f * (enMontaje ? 2.2 : 1));
+      p.grupo.position.copy(p.desde).multiplyScalar(p.f * (enMontaje ? DESPIECE_M : 1));
       p.grupo.position.y += Math.sin(p.f * Math.PI) * 1.2;
       if (p.extra) p.grupo.position.add(p.extra);
     }
@@ -1327,7 +1325,17 @@ function tension(v) {
 }
 // Animación de montaje completa: todas las piezas salen despiezadas y encajan una a una
 const ORDEN_MONTAJE = ['placabase', 'fuente', 'cpu', 'disipador', 'ram', 'ssd', 'hdd', 'grafica', 'monitor', 'teclado', 'raton', 'cristal'];
-const PASO_M = 0.07, ANCHO_M = 0.07;
+const DESPIECE_M = 1.35; // cuánto se separan las piezas que esperan su turno
+const montadas = new Set();
+// El lector elige una pieza: vuela a su sitio, encaja y suena el clac cuando llega
+function encajar(id) {
+  if (!piezas[id] || montadas.has(id)) return;
+  montadas.add(id);
+  nueva = id; etiqueta.textContent = piezas[id].nombre;
+  setTimeout(() => document.dispatchEvent(new Event('pieza-encaja')), reducido ? 0 : 420);
+  despertar(2000);
+}
+function desmontar() { montadas.clear(); nueva = null; despertar(2000); }
 function montaje(si) {
   if (si && !enMontaje) nueva = null;
   enMontaje = si;
@@ -1386,7 +1394,7 @@ function salirExplorar() {
   explorar(false);
   camPos.copy(camera.position); camTarget.copy(controles.target);
 }
-window.Placa = { _escena: () => ({ scene, piezas, THREE, camera, controles, renderer, composer, mirar(pos, obj) { foco = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...obj) }; despertar(3000); } }), tension, montaje, montajeCompleto, _depurar: () => ({ cam: camera.position.toArray().map((v) => +v.toFixed(1)), obj: controles && controles.target.toArray().map((v) => +v.toFixed(1)), chip: chip.position.toArray(), escala: chip.scale.x, vis: chip.visible }), primerBit, arrancar, progreso: ponerProgreso, construir, mostrar, render, latir, chispa() {}, enfocar, ponerSonda, encender, explorar, salirExplorar, abrirPieza, alternarPieza: (id) => abrirPieza(id === abierta ? null : id), piezaAbierta: () => abierta, total: () => Object.keys(piezas).length };
+window.Placa = { encajar, desmontar, montada: (id) => montadas.has(id), _escena: () => ({ scene, piezas, THREE, camera, controles, renderer, composer, mirar(pos, obj) { foco = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...obj) }; despertar(3000); } }), tension, montaje, montajeCompleto, _depurar: () => ({ cam: camera.position.toArray().map((v) => +v.toFixed(1)), obj: controles && controles.target.toArray().map((v) => +v.toFixed(1)), chip: chip.position.toArray(), escala: chip.scale.x, vis: chip.visible }), primerBit, arrancar, progreso: ponerProgreso, construir, mostrar, render, latir, chispa() {}, enfocar, ponerSonda, encender, explorar, salirExplorar, abrirPieza, alternarPieza: (id) => abrirPieza(id === abierta ? null : id), piezaAbierta: () => abierta, total: () => Object.keys(piezas).length };
 
 // =====================================================================
 // Explorar: el ordenador entero, cada pieza se puede abrir por dentro

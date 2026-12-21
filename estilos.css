@@ -686,25 +686,27 @@ body.explorando { overflow: hidden; }
   .portada { padding-top: 44svh; }
 }
 
-/* Ronda 4: el montaje completo, ligado al scroll */
-.capitulo.montaje { min-height: 420svh; padding-bottom: 0; }
-.montaje-fijo { position: sticky; top: 12vh; pointer-events: auto; }
-.pasos-montaje { list-style: none; counter-reset: paso; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .35rem; }
-.pasos-montaje li {
-  counter-increment: paso; display: grid; grid-template-columns: 2rem 1fr; align-items: baseline;
-  color: #5a6477; transition: opacity .35s, color .35s, transform .35s;
+/* Ciclo 2: el montaje lo hace el lector. Bandeja de piezas y bitácora de lo montado */
+.bandeja { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; }
+.bandeja button {
+  font: 500 .86rem var(--sans); color: var(--tinta); text-align: left;
+  background: #fff; border: 1px dashed rgba(24,32,49,.32); border-radius: 6px; padding: .55rem .65rem; cursor: pointer;
+  transition: transform .2s var(--curva), border-color .2s, background .2s;
 }
-.pasos-montaje li::before { content: counter(paso, decimal-leading-zero); font: 500 .75rem var(--mono); }
-.pasos-montaje li.hecho { opacity: .85; color: var(--tinta); }
-.pasos-montaje li.hecho::before { content: '✓'; color: #2f9e6b; }
-.pasos-montaje li.ahora { opacity: 1; color: var(--tinta); transform: translateX(6px); font-weight: 500; }
-.pasos-montaje li.ahora::before { color: var(--oro); }
-@media (max-width: 960px) {
-  .capitulo.montaje { min-height: 320svh; }
-  .montaje-fijo { top: 42svh; }
-  .pasos-montaje { font-size: .85rem; }
-}
-@media (prefers-reduced-motion: reduce) { .pasos-montaje li { transition: none; } }
+.bandeja button:hover { transform: translateY(-2px); border-style: solid; }
+.bandeja button[aria-disabled="true"] { background: transparent; color: #5a6477; border-style: solid; border-color: rgba(47,158,107,.45); cursor: default; transform: none; }
+.bandeja button[aria-disabled="true"]::before { content: '✓ '; color: #2f9e6b; }
+.bandeja button.no { animation: no-encaja .38s var(--curva); border-color: #c4314b; }
+@keyframes no-encaja { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.montaje-pie { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-top: .9rem; }
+.montaje-cuenta { font: 500 .85rem var(--mono); color: #7f5300; }
+.enlace-boton { background: none; border: 0; padding: .3rem 0; font: .88rem var(--sans); color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pasos-montaje { list-style: none; counter-reset: paso; padding: 0; margin: 1rem 0 0; display: grid; gap: .3rem; font-size: .9rem; }
+.pasos-montaje li { counter-increment: paso; display: grid; grid-template-columns: 2rem 1fr; align-items: baseline; color: var(--tinta); }
+.pasos-montaje li::before { content: counter(paso, decimal-leading-zero); font: 500 .75rem var(--mono); color: #2f9e6b; }
+.montaje-error { color: #a3243b; }
+.pasos-montaje[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .bandeja button, .bandeja button.no { transition: none; animation: none; } }
 
 /* ---------- Sonido ---------- */
 /* Botón redondo junto a «Explorar en grande»; su posición la ajusta app.js según el ancho de ese botón */

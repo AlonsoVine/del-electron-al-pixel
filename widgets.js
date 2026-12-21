@@ -463,6 +463,94 @@
     raiz.append(selectorDibujo(), tabla, h('div', { class: 'mandos' }, bComp, bCarga), nota);
   };
 
+  // 1101 · Móntalo tú: el lector elige cada pieza; el orden lo marcan las dependencias reales, no una lista fija
+  const PIEZAS_M = {
+    placabase: 'Placa base', fuente: 'Fuente de alimentación', cpu: 'CPU', disipador: 'Disipador', ram: 'Memoria RAM', ssd: 'SSD',
+    hdd: 'Disco duro', grafica: 'Tarjeta gráfica', monitor: 'Monitor', teclado: 'Teclado', raton: 'Ratón', cristal: 'Cristal lateral',
+  };
+  // Cómo se nombra cada pieza dentro de una frase
+  const EN_FRASE = { placabase: 'la placa base', fuente: 'la fuente', cpu: 'la CPU', disipador: 'el disipador', ram: 'la RAM', ssd: 'el SSD', hdd: 'el disco duro', grafica: 'la gráfica', teclado: 'el teclado', raton: 'el ratón' };
+  const mayus = (t) => t[0].toUpperCase() + t.slice(1);
+  const BANDEJA = ['ram', 'cristal', 'fuente', 'monitor', 'cpu', 'raton', 'hdd', 'placabase', 'grafica', 'teclado', 'disipador', 'ssd'];
+  const DENTRO = ['placabase', 'fuente', 'cpu', 'disipador', 'ram', 'ssd', 'hdd', 'grafica'];
+  // Devuelve por qué no se puede montar aún (o null si se puede)
+  function porQueNo(id, hechas) {
+    const falta = (x) => !hechas.has(x);
+    if (id === 'disipador' && falta('cpu')) return 'El disipador va encima de la CPU, con pasta térmica en medio: sin CPU no tiene nada que enfriar.';
+    if (id === 'monitor' && falta('grafica')) return 'El cable del monitor sale de la tarjeta gráfica: monta antes la gráfica.';
+    if (id === 'cristal') {
+      const quedan = DENTRO.filter(falta);
+      if (quedan.length) return `Si cierras ya la caja, no podrás meter ${new Intl.ListFormat('es', { type: 'conjunction' }).format(quedan.map((x) => EN_FRASE[x]))}. Monta antes lo de dentro.`;
+    }
+    if (falta('placabase')) {
+      if (id === 'cpu') return 'La CPU va en el zócalo de la placa base: atornilla antes la placa.';
+      if (id === 'ram' || id === 'ssd' || id === 'grafica') return `${mayus(EN_FRASE[id])} va en una ranura de la placa base: atornilla antes la placa.`;
+      if (id === 'teclado' || id === 'raton') return `${mayus(EN_FRASE[id])} se enchufa a un puerto USB de la placa base: atornilla antes la placa.`;
+    }
+    return null;
+  }
+  W.montaje = (raiz) => {
+    const pasos = Object.fromEntries([...document.querySelectorAll('#pasosMontaje li')].map((li) => [li.dataset.pieza, li.textContent.trim()]));
+    const hechas = new Set();
+    const bandeja = h('div', { class: 'bandeja', role: 'group', 'aria-label': 'Piezas por montar' });
+    const msg = h('p', { class: 'lectura', 'aria-live': 'polite' }, 'Elige la primera pieza. Pista: casi todo se apoya en otra.');
+    const cuenta = h('span', { class: 'montaje-cuenta' });
+    const sola = h('button', { class: 'enlace-boton', type: 'button' }, 'Que se monte sola');
+    const otra = h('button', { class: 'enlace-boton', type: 'button', hidden: '' }, 'Desmontar y repetir');
+    const bitacora = h('ol', { class: 'pasos-montaje', 'aria-label': 'Lo que has montado' });
+    const botones = {};
+    BANDEJA.forEach((id) => {
+      const b = h('button', { type: 'button', 'data-pieza': id }, PIEZAS_M[id]);
+      b.addEventListener('click', () => elegir(id, b));
+      b.addEventListener('animationend', () => b.classList.remove('no'));
+      botones[id] = b; bandeja.append(b);
+    });
+    function pintarCuenta() {
+      cuenta.textContent = `${hechas.size} de 12 montadas`;
+      document.dispatchEvent(new CustomEvent('montaje-cuenta', { detail: hechas.size }));
+      if (hechas.size === 12) {
+        msg.textContent = 'Montado. Lo has hecho tú, pieza a pieza, en un orden que funciona de verdad. Baja y enciéndelo.';
+        sola.hidden = true; otra.hidden = false;
+        document.dispatchEvent(new Event('montaje-hecho'));
+      }
+    }
+    function montar(id) {
+      hechas.add(id);
+      Placa.encajar(id);
+      const b = botones[id]; b.setAttribute('aria-disabled', 'true');
+      bitacora.append(h('li', {}, pasos[id] || PIEZAS_M[id]));
+      pintarCuenta();
+    }
+    function elegir(id, b) {
+      if (hechas.has(id)) return;
+      const no = porQueNo(id, hechas);
+      if (no) {
+        msg.textContent = no; msg.classList.add('montaje-error');
+        b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
+        window.Sonido && Sonido.error();
+        return;
+      }
+      msg.classList.remove('montaje-error');
+      montar(id);
+      if (hechas.size < 12) msg.textContent = `${pasos[id] || PIEZAS_M[id]} ¿Qué va ahora?`;
+    }
+    sola.addEventListener('click', () => {
+      // Sigue el orden de un montaje de verdad con lo que falte, una pieza cada medio segundo
+      const orden = Object.keys(pasos).filter((id) => !hechas.has(id));
+      msg.classList.remove('montaje-error');
+      orden.forEach((id, k) => setTimeout(() => !hechas.has(id) && montar(id), k * 450));
+    });
+    otra.addEventListener('click', () => {
+      hechas.clear(); Placa.desmontar(); bitacora.replaceChildren();
+      Object.values(botones).forEach((b) => b.removeAttribute('aria-disabled'));
+      sola.hidden = false; otra.hidden = true;
+      msg.textContent = 'Todo desmontado. Elige la primera pieza.';
+      pintarCuenta();
+    });
+    pintarCuenta();
+    raiz.append(bandeja, msg, h('div', { class: 'montaje-pie' }, cuenta, sola, otra), bitacora);
+  };
+
   // 1100 · Pantalla
   W.pantalla = (raiz, cpu) => {
     const rejilla = h('div', { class: 'lienzo', role: 'group', 'aria-label': 'Píxeles de la pantalla' });

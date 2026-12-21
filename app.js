@@ -92,6 +92,7 @@ function entrar(i) {
   if (id === 'c-pantalla' && cpu.mem.slice(24).every((v) => v === 0)) { [0x00, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0x00].forEach((v, k) => (cpu.mem[24 + k] = v)); cpu.avisar(); }
   if (id !== 'c-encender') { Placa.encender(false); window.Sonido && Sonido.ventilador(false); }
   Placa.montaje(id === 'c-montaje');
+  if (id === 'c-montaje') estado.textContent = `${montadasMano} de ${TOTAL} piezas montadas. Las demás esperan junto a la caja.`;
   if (id === 'c-montaje') montado = true;
   document.body.classList.toggle('con-sonda', hay.has('ram'));
 }
@@ -104,18 +105,11 @@ function medir() {
   entrar(idx);
   const r = idx >= 0 ? capitulos[idx].getBoundingClientRect() : null;
   // El montaje es una sección larga: su progreso va de arriba abajo de toda ella
-  const tramo = r && capitulos[idx].classList.contains('montaje') ? r.height - window.innerHeight * 0.6 : window.innerHeight * 0.5;
+  const tramo = window.innerHeight * 0.5;
   const prog = r ? Math.max(0, Math.min(1, (linea - r.top) / tramo)) : 0;
   Placa.progreso(prog);
   // El pulso de corriente avanza de forma continua por el altímetro: capítulo actual más lo que llevas de él
   document.documentElement.style.setProperty('--pulso', idx < 0 ? 0 : Math.min(1, (idx + Math.min(1, prog)) / capitulos.length));
-  if (r && capitulos[idx].id === 'c-montaje') {
-    document.querySelectorAll('#pasosMontaje li').forEach((li, k) => {
-      const a = 0.04 + k * 0.07;
-      li.classList.toggle('hecho', prog >= a + 0.07);
-      li.classList.toggle('ahora', prog >= a && prog < a + 0.07);
-    });
-  }
 }
 
 // «Sigue donde lo dejaste»: si ya habías avanzado en este dispositivo, la portada te ofrece volver ahí
@@ -134,6 +128,10 @@ function medir() {
     seguir.hidden = false;
   }
 }
+
+// En «Móntalo tú» el aviso de la torre cuenta lo que ha montado el lector
+let montadasMano = 0;
+document.addEventListener('montaje-cuenta', (e) => { montadasMano = e.detail; if (document.querySelector('#c-montaje.actual')) estado.textContent = `${montadasMano} de ${TOTAL} piezas montadas.`; });
 
 // Al llegar al pie, la torre y el altímetro se apartan
 new IntersectionObserver(([e]) => document.body.classList.toggle('en-cierre', e.isIntersecting), { rootMargin: '0px 0px -35% 0px' }).observe(document.querySelector('.cierre'));

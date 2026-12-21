@@ -53,6 +53,14 @@
       envolvente(g, t, alto ? 0.06 : 0.025, 0.025);
       o.connect(g).connect(maestro); o.start(t); o.stop(t + 0.03);
     },
+    // Pieza que no encaja: un zumbido grave y corto, como un «no» de la máquina
+    error() {
+      if (!activo) return;
+      const c = audio(), t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(110, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g).connect(maestro); o.start(t); o.stop(t + 0.2);
+    },
     // El pitido corto con el que una placa dice «todo bien» al arrancar (POST)
     pitido() {
       if (!activo) return;
@@ -85,7 +93,7 @@
   // Cualquier botón de los bancos de pruebas y el interruptor de la portada suenan a relé
   document.addEventListener('click', (e) => {
     const b = e.target.closest('.prueba button, .interruptor, .lista-piezas button');
-    if (b && !b.disabled) S.rele(b.classList.contains('interruptor') ? 1.2 : 0.7);
+    if (b && !b.disabled && !b.closest('.bandeja')) S.rele(b.classList.contains('interruptor') ? 1.2 : 0.7);
   });
 
   // Cada pieza que encaja en la torre suena como un componente que entra en su ranura
