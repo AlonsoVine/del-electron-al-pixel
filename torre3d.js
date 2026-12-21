@@ -1218,9 +1218,9 @@ const VISTAS = {
   'c-memoria': [[2, 44, 40], [7, 37, -4]],
   'c-instrucciones': vistaChip(1.8, -0.8),
   'c-cpu': [[-6, 44, 36], [10, 32, -3]],
-  'c-compilador': [[-8, 34, 102], [34, 14, 6]],
-  'c-pantalla': [[0, 40, 110], [34, 20, 2]],
-  'c-montaje': [[-26, 58, 120], [16, 22, 0]],
+  'c-compilador': [[-16, 34, 100], [22, 16, 4]],
+  'c-pantalla': [[2, 40, 112], [40, 20, 2]],
+  'c-montaje': [[-34, 52, 128], [8, 20, 0]],
   'c-encender': [[-6, 46, 122], [32, 21, 2]],
 };
 const TAPA_DISIPADOR = new Set(['c-memoria', 'c-cpu', 'c-compilador']);
@@ -1723,11 +1723,11 @@ const ENCUADRE_AUTO = new Set(['placabase', 'disipador', 'ram', 'grafica', 'hdd'
 function irA(clave) {
   if (ENCUADRE_AUTO.has(clave)) {
     // Encuadre según el tamaño real de la pieza, con margen para el despiece
-    const rf = piezas[clave].ref || {}, nucleo = rf.gpu || rf.hdd || piezas[clave].grupo; // sin los cables largos
+    const rf = piezas[clave].ref || {}, nucleo = rf.carcasa || rf.gpu || rf.hdd || piezas[clave].grupo; // sin los cables largos; la gráfica entera, no solo su chip
     const b = new THREE.Box3().setFromObject(nucleo), c = b.getCenter(new THREE.Vector3());
     if (piezas[clave].extra) c.sub(piezas[clave].extra); // encuadre en reposo, aunque otra pieza la tenga apartada
     const r = b.getSize(new THREE.Vector3()).length() * 0.5;
-    const mesa = { grafica: [-0.1, 0.95, 1, 0.9], ram: [0.12, 0.2, 1, 1.5], hdd: [0.15, 1.1, 1, 0.85], teclado: [-0.1, 1.2, 1, 0.75], raton: [0.1, 1.5, 1, 1] }[clave];
+    const mesa = { grafica: [-0.25, 0.8, 1, 1.7], ram: [0.12, 0.2, 1, 1.5], hdd: [0.15, 1.1, 1, 0.85], teclado: [-0.1, 1.2, 1, 0.75], raton: [0.1, 1.5, 1, 1] }[clave];
     const dist = Math.max(mesa ? (clave === "raton" ? 19 : 14) : 20, (r / Math.tan((camera.fov * Math.PI) / 360)) * (mesa ? mesa[3] : 1.2));
     const pos = c.clone().add(new THREE.Vector3(...(mesa ? mesa.slice(0, 3) : [-0.35, 0.1, 1])).normalize().multiplyScalar(dist));
     if (clave !== 'teclado' && clave !== 'raton') pos.y = Math.min(pos.y, 41); // por debajo del techo de la caja, mirando a través del cristal
