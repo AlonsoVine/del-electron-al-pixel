@@ -576,7 +576,7 @@ body.explorando { overflow: hidden; }
 .ficha-pasos li::marker { font-family: var(--mono); color: var(--oro); }
 .ficha-acciones { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
 /* En móvil la ficha se desplaza por dentro: los botones se quedan pegados abajo, siempre a la vista */
-@media (max-width: 960px) { .ficha-acciones { position: sticky; bottom: -1px; background: inherit; padding: .5rem 0 .2rem; } }
+@media (max-width: 960px) { .ficha-acciones { position: sticky; bottom: -1px; background: rgb(21,19,28); box-shadow: 0 -10px 12px rgb(21,19,28); padding: .5rem 0 .2rem; } }
 .ficha-cerrar { background: var(--oro); color: var(--tinta); border: 0; border-radius: 999px; padding: .45rem 1rem; cursor: pointer; font: 500 .88rem var(--sans); }
 .ficha-viaje { color: #c9c4e6; font-size: .88rem; }
 .invitacion { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--linea); }
